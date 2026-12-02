@@ -1,0 +1,45 @@
+schema = 1
+env_vars = ["HOME", "CLAUDE_CONFIG_DIR", "CODEX_HOME"]   # read from the process environment
+public_auto = ["CLAUDE.md", "AGENTS.md", ".claude/settings.json", ".claude/hooks/*.py", ".claude/skills/*/SKILL.md"]
+# the only public paths a hook may commit (explicit files and one-level globs); code goes through pull requests
+
+[guard]
+# Exact literals the guard lets pass. Keep this short; every line needs a reason.
+allow = [
+  "/c/Users/",   # msys path shape named as an example in docs/design.md (Guard section), not a real path
+  'X:\path',     # neutral placeholder path used in README.md instead of a real local path
+]
+
+[[repo]]
+path = "peerhub"
+url = "https://github.com/greatgc-flow/peerhub.git"
+
+[[repo]]
+path = "VerySimpleGuide"
+url = "https://github.com/greatgc-flow/VerySimpleGuide.git"
+
+[[entry]]
+id = "claude-settings"
+live = "${CLAUDE_CONFIG_DIR}/settings.json"
+
+[[entry]]
+id = "claude-memory"
+live = "${CLAUDE_CONFIG_DIR}/projects/${CLAUDE_PROJECT_SLUG}/memory"
+kind = "dir"
+include = ["*.md"]
+
+[[entry]]
+id = "codex-config"
+live = "${CODEX_HOME}/config.toml"
+
+[[entry]]
+id = "peerhub-models"
+live = "${HOME}/.peerhub/config/models.toml"
+
+[[entry]]
+id = "agy-settings"
+live = "${HOME}/.gemini/antigravity-cli/settings.json"
+
+[[entry]]
+id = "claude-local-md"
+live = "${WORKSPACE}/CLAUDE.local.md"

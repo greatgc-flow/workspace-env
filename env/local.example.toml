@@ -1,0 +1,14 @@
+# Copy to local.toml (untracked, see .gitignore) and fill in the values. Never commit the copy.
+# WORKSPACE (this folder) and the manifest's env_vars (HOME, CLAUDE_CONFIG_DIR, CODEX_HOME)
+# are read automatically; define here only what the environment does not provide.
+
+include = []              # more variable files, e.g. a vars.toml kept in the private store
+private_store = ""        # absolute path of the private store clone (a separate private repository)
+private_remote = ""       # its owner-approved URL; the store pushes nowhere else
+# public_remote = ""      # optional: the public repository's push URL (else recorded on first use)
+
+[vars]                    # machine values referenced by the manifest as ${NAME}
+CLAUDE_PROJECT_SLUG = ""
+
+[private]                 # strings that must never appear in a public commit (the guard blocks them)
+# PROJ_A = ""
