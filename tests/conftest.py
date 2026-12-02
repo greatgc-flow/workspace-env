@@ -25,6 +25,7 @@ GH_PUBLIC = lambda args: (0, json.dumps({"visibility": "PUBLIC"}))     # noqa: E
 NO_PUSH = lambda ctx, which: None                                      # noqa: E731
 
 MANIFEST = """schema = 1
+workspace = ".."
 env_vars = ["HOME", "CLAUDE_CONFIG_DIR", "CODEX_HOME"]
 public_auto = ["CLAUDE.md", "AGENTS.md", ".claude/settings.json", ".claude/hooks/*.py", ".claude/skills/*/SKILL.md"]
 
@@ -78,15 +79,17 @@ def make_link(link: Path, target: Path):
 
 
 class WS:
-    """A workspace repository, a private store repository, their bare remotes and a throwaway HOME."""
+    """A workspace folder `<base>/ws` that holds the repository `workspace-env` (root), a private store repository,
+    their bare remotes and a throwaway HOME."""
 
     def __init__(self, base: Path):
         self.base = base
-        self.root, self.store = base / "ws", base / "store"
+        self.workspace = base / "ws"
+        self.root, self.store = self.workspace / "workspace-env", base / "store"
         self.rem_pub, self.rem_store = base / "remotes" / "ws.git", base / "remotes" / "store.git"
         self.home, self.cfg, self.codex = base / "home", base / "cfg", base / "codex"
         self.env = {"HOME": str(self.home), "CLAUDE_CONFIG_DIR": str(self.cfg), "CODEX_HOME": str(self.codex),
-                    "CLAUDE_CODE_ENTRYPOINT": "cli", "CLAUDE_PROJECT_DIR": str(self.root)}
+                    "CLAUDE_CODE_ENTRYPOINT": "cli", "CLAUDE_PROJECT_DIR": str(self.workspace)}
 
     def write_local(self, vars=None, private=None, store=True):
         lines = []
@@ -105,7 +108,7 @@ class WS:
         return self.store / "files" / eid / name
 
     def hook(self, event, file_path=None, push=es.push_repo, run_gh=GH_PRIVATE, cwd=None, env=None):
-        data = {"cwd": str(cwd or self.root)}
+        data = {"cwd": str(cwd or self.workspace)}
         if file_path:
             data["tool_input"] = {"file_path": str(file_path)}
         return es.main(["--root", str(self.root), "hook", event], env=env or self.env, stdin=json.dumps(data),

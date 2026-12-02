@@ -34,15 +34,16 @@ def git_clone(url: str, dest: Path) -> bool:
 
 
 def clone_missing(ctx: es.Ctx, apply: bool) -> bool:
-    """Step 1: clone every missing [[repo]] (and the private store); an existing checkout is never touched."""
+    """Step 1: clone every missing [[repo]] into the workspace root (and the private store); an existing checkout
+    is never touched."""
     ok = True
-    targets = [(r["path"], ctx.root / r["path"], r["url"]) for r in ctx.manifest["repos"]]
+    targets = [(r["path"], ctx.workspace / r["path"], r["url"]) for r in ctx.manifest["repos"]]
     if ctx.store and ctx.local.get("remote"):
         targets.append(("private store", ctx.store, ctx.local["remote"]))
     for label, dest, url in targets:
         try:
             if label != "private store":
-                es.safe_path(label, dest, ctx.root, f"repo {label}")
+                es.safe_path(label, dest, ctx.workspace, f"repo {label}")
         except es.EntryError as e:
             say(f"refused: {e}")
             ok = False
@@ -116,9 +117,11 @@ def check_identities(ctx: es.Ctx) -> bool:
 
 
 def run(root: Path, apply: bool, env=None, run_gh=None) -> int:
-    ctx = es.load_ctx(root, env, run_gh)
+    ctx = es.load_ctx(root, env, run_gh, lenient=True)   # an include may live in the private store, not cloned yet
     say("applying" if apply else "dry run (use --apply to make changes)")
     ok = clone_missing(ctx, apply)
+    if apply:                                            # strict from here: a missing include now fails closed
+        ctx = es.load_ctx(root, env, run_gh)
     ctx, vars_ok = ensure_local_toml(ctx, apply, env)
     if not vars_ok:
         return 1
@@ -143,7 +146,7 @@ def run(root: Path, apply: bool, env=None, run_gh=None) -> int:
         results = es.reconcile_all(ctx, "apply")
         for line in es.format_results(results):
             say(line)
-        if any(r.action in ("error", "conflict") for r in results):
+        if any(r.action in ("error", "conflict", "refused") for r in results):
             say("apply reported errors or conflicts; exit status 1")
             ok = False
     return 0 if ok else 1

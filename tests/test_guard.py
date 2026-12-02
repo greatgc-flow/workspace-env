@@ -9,8 +9,8 @@ from conftest import BS, NOREPLY, PRIVATE_NAME, WIN, es, g
 AT = "@"
 
 
-def scan(text, mode="public", allow=(), pm=None, message=False):
-    return es.scan_text(text, "t", set(allow), mode, pm, message)
+def scan(text, mode="public", pm=None, message=False):
+    return es.scan_text(text, "t", mode, pm, message)
 
 
 def kinds(found):
@@ -86,10 +86,10 @@ def test_private_mode_checks_only_tokens_and_emails():
     assert kinds(scan("a" + AT + "example.org " + "ghp_" + "a1" * 20, mode="private")) == {"email", "github-token"}
 
 
-def test_allow_list_passes_exact_literals_only():
+def test_the_guard_has_no_exemptions_a_path_is_always_a_finding():
     lit = "Z:" + BS + "work"
-    assert not scan("see " + lit + " here", allow={lit})                             # the match is exactly the literal
-    assert scan("see " + lit + BS + "x here", allow={lit})                           # the match is longer than the literal
+    assert [f.kind for f in scan("see " + lit + " here")] == ["local-path"]
+    assert [f.kind for f in scan("see " + lit + BS + "x here")] == ["local-path"]
 
 
 # --- private values ----------------------------------------------------------------------------------
