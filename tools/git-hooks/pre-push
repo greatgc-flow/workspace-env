@@ -1,6 +1,6 @@
 #!/bin/sh
 # Guard every outgoing commit (diff, file names, message, identities). A new remote ref is scanned
-# over its whole history. See pre-commit for the environment.
+# over the commits no remote ref holds yet (its whole history on a first push). See pre-commit for the environment.
 root=${ENVSYNC_ROOT:-$(git rev-parse --show-toplevel)}
 store=${ENVSYNC_STORE:-public}
 py=
@@ -12,7 +12,7 @@ done
 "$py" "$root/tools/envsync.py" --root "$root" guard --destination "$2" --store "$store" || exit 1
 while read -r lref lsha rref rsha; do
   case $lsha in *[!0]*) ;; *) continue ;; esac          # deleting a ref: nothing to scan
-  case $rsha in *[!0]*) range="$rsha..$lsha" ;; *) range="$lsha" ;; esac
-  "$py" "$root/tools/envsync.py" --root "$root" guard --range "$range" --store "$store" || exit 1
+  case $rsha in *[!0]*) range="$rsha..$lsha" new= ;; *) range="$lsha" new=--new-ref ;; esac
+  "$py" "$root/tools/envsync.py" --root "$root" guard --range "$range" $new --store "$store" || exit 1
 done
 exit 0

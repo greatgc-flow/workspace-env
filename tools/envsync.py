@@ -1137,9 +1137,9 @@ def guard_all(repo: Path, scan) -> list[Finding]:
     return out
 
 
-def log_commits(repo: Path, rng: str) -> list[dict]:
+def log_commits(repo: Path, rng: str, *extra: str) -> list[dict]:
     fmt = "--format=%x01%H%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1f%B%x1e"
-    raw = git(repo, "log", "--reverse", fmt, rng).stdout.decode("utf-8", "replace")
+    raw = git(repo, "log", "--reverse", fmt, rng, *extra).stdout.decode("utf-8", "replace")
     commits = []
     for rec in raw.split("\x01")[1:]:
         head = rec.partition("\x1e")[0]
@@ -1180,11 +1180,12 @@ def guard_tags(repo: Path, rng: str, scan) -> list[Finding]:
     return out
 
 
-def guard_range(repo: Path, rng: str, scan) -> list[Finding]:
+def guard_range(repo: Path, rng: str, scan, new_ref: bool = False) -> list[Finding]:
     """Every outgoing commit: the full content of each blob it changes, the file names, the message and the
-    author and committer identities; and the tag object when the range ends in an annotated tag."""
+    author and committer identities; and the tag object when the range ends in an annotated tag.
+    new_ref: a new remote ref; commits already on a remote ref are already published and are skipped."""
     out = guard_tags(repo, rng, scan)
-    for c in log_commits(repo, rng):
+    for c in log_commits(repo, rng, *(("--not", "--remotes") if new_ref else ())):
         where = f"commit {c['sha'][:8]}"
         out += scan(c["msg"], f"{where} message", True)
         for email in (c["ae"], c["ce"]):
@@ -1767,6 +1768,8 @@ def build_parser() -> argparse.ArgumentParser:
     grp.add_argument("--all", action="store_true")
     grp.add_argument("--range", metavar="A..B|REV", help="A..B, or one REV for its whole history (initial commit included)")
     grp.add_argument("--message-file", metavar="F")
+    g.add_argument("--new-ref", action="store_true",
+                   help="with --range REV: a new remote ref; skip commits already on any remote ref")
     g.add_argument("--generic", action="store_true", help="skip private values (CI mode)")
     g.add_argument("--store", choices=("private", "public"), help="override the inferred repository")
     g.add_argument("--destination", metavar="URL", help="refuse unless a push to URL is allowed for this repository")
@@ -1803,7 +1806,7 @@ def cmd_guard(args, ctx: Ctx) -> int:
     elif args.all:
         found += guard_all(repo, scan)
     elif args.range:
-        found += guard_range(repo, args.range, scan)
+        found += guard_range(repo, args.range, scan, args.new_ref)
     elif args.message_file:
         found += guard_message(Path(args.message_file).read_text("utf-8", "replace"), scan)
     elif args.paths:
