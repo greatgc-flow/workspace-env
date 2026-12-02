@@ -1,6 +1,6 @@
 schema = 1
 env_vars = ["HOME", "CLAUDE_CONFIG_DIR", "CODEX_HOME"]   # read from the process environment
-public_auto = ["CLAUDE.md", "AGENTS.md", ".claude/settings.json", ".claude/hooks/*.py", ".claude/skills/*/SKILL.md"]
+public_auto = ["CLAUDE.md", "AGENTS.md", "docs/owner-requests.md", ".claude/settings.json", ".claude/hooks/*.py", ".claude/skills/*/SKILL.md"]
 # the only public paths a hook may commit (explicit files and one-level globs); code goes through pull requests
 
 [guard]
