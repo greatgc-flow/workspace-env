@@ -9,7 +9,7 @@ import subprocess
 from pathlib import Path
 
 WORKSPACE = Path(__file__).resolve().parents[2]
-REPOS = ("peerhub", "VerySimpleGuide", "workspace-env", "workspace-env/workspace-env-private")
+REPOS = ("peerhub", "VerySimpleGuide", "review-bench-private", "workspace-env", "workspace-env/workspace-env-private")
 LEDGER = WORKSPACE / "workspace-env" / "docs" / "owner-requests.md"   # rows with status `deferred` are owner reminders
 TMP = WORKSPACE / "_inbox" / "tmp"
 
