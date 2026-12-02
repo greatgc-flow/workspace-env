@@ -207,6 +207,23 @@ def test_whole_history_range_for_a_first_push(ws):
     assert es.main(["--root", str(ws.root), "guard", "--range", first], env=ws.env) == 1
 
 
+def test_new_ref_skips_commits_already_on_a_remote_ref(ws):
+    """workspace-env#3: a new branch scans only the commits no remote ref holds; a first push scans everything."""
+    commit_file(ws, "x.txt", "leak " + PRIVATE_NAME + "\n")
+    commit_file(ws, "x.txt", "clean\n")
+    g(ws.root, "update-ref", "refs/remotes/origin/main", "HEAD")                   # already published
+    commit_file(ws, "y.txt", "clean too\n")
+    tip = g(ws.root, "rev-parse", "HEAD")
+    assert es.main(["--root", str(ws.root), "guard", "--range", tip, "--new-ref"], env=ws.env) == 0
+    commit_file(ws, "z.txt", "leak " + PRIVATE_NAME + "\n")                       # a new leak is still caught
+    tip = g(ws.root, "rev-parse", "HEAD")
+    assert es.main(["--root", str(ws.root), "guard", "--range", tip, "--new-ref"], env=ws.env) == 1
+    g(ws.root, "update-ref", "-d", "refs/remotes/origin/main")                     # no remote ref: whole history
+    commit_file(ws, "z.txt", "clean\n")
+    tip = g(ws.root, "rev-parse", "HEAD")
+    assert es.main(["--root", str(ws.root), "guard", "--range", tip, "--new-ref"], env=ws.env) == 1
+
+
 @pytest.mark.parametrize("email,ok", [
     ("1+name" + AT + "users.noreply.github.com", True), ("noreply" + AT + "example.org", True),
     ("name" + AT + "example.org", False), ("name" + AT + "users.noreply.github.com.evil.org", False),
