@@ -26,27 +26,44 @@ def remote_commit(other, path, text, msg="remote change"):
 
 
 # --- lead gate and stdin filter ----------------------------------------------------------------------
-@pytest.mark.parametrize("how", ["cwd", "entrypoint", "disabled", "worktree"])
+def lead(ws, cwd, env=None):
+    return es.is_lead_session({"cwd": str(cwd)}, env or ws.env, ws.root)
+
+
+@pytest.mark.parametrize("how", ["elsewhere", "entrypoint", "disabled", "worktree", "repo-folder", "subfolder"])
 def test_a_non_lead_session_exits_before_any_git_or_file_operation(ws, monkeypatch, capsys, tmp_path, how):
     put(ws.cfg / "settings.json", '{"a": 1}')
     calls = []
     monkeypatch.setattr(es, "git", lambda *a, **k: calls.append(a))
-    env, root, cwd = dict(ws.env), ws.root, ws.root
-    if how == "cwd":
+    env, root, cwd = dict(ws.env), ws.root, ws.workspace
+    if how == "elsewhere":
         cwd = tmp_path
     elif how == "entrypoint":
         env["CLAUDE_CODE_ENTRYPOINT"] = "sdk-cli"           # a headless `claude -p` peer
     elif how == "disabled":
         env["ENVSYNC_DISABLE"] = "1"
+    elif how == "repo-folder":
+        cwd = ws.root                                       # inside the repository, not at the workspace root
+    elif how == "subfolder":
+        cwd = ws.workspace / "peerhub"
+        cwd.mkdir()
     else:
-        root = tmp_path / "linked-worktree"                 # a linked worktree has a .git file, not a directory
-        root.mkdir()
+        root = ws.workspace / "linked-worktree"             # a linked worktree has a .git file, not a directory
+        (root / "env").mkdir(parents=True)
+        (root / "env" / "manifest.toml").write_text((ws.root / "env" / "manifest.toml").read_text("utf-8"), "utf-8")
         (root / ".git").write_text("gitdir: elsewhere\n", "utf-8")
-        cwd = root
     rc = es.main(["--root", str(root), "hook", "stop"], env=env, stdin=json.dumps({"cwd": str(cwd)}),
                  run_gh=GH_PRIVATE, push=es.push_repo)
     assert rc == 0 and calls == [] and capsys.readouterr().out == ""
     assert not (root / ".envsync").exists() and not ws.tpl(*SETTINGS).exists()
+
+
+def test_the_lead_gate_is_true_only_at_the_workspace_root(ws, tmp_path):
+    assert lead(ws, ws.workspace)
+    assert lead(ws, str(ws.workspace) + "/")                              # spelling does not matter
+    assert not lead(ws, ws.root) and not lead(ws, ws.workspace / "sub") and not lead(ws, tmp_path)
+    assert not lead(ws, ws.workspace, dict(ws.env, CLAUDE_CODE_ENTRYPOINT="sdk-cli"))
+    assert not lead(ws, ws.workspace, dict(ws.env, ENVSYNC_DISABLE="1"))
 
 
 def test_a_missing_cwd_or_garbage_stdin_is_not_a_lead_signal(ws, capsys):
@@ -81,7 +98,7 @@ def test_post_tool_use_on_a_directory_member(ws):
 
 
 def test_hooks_report_and_return_zero_on_any_failure(ws, capsys):
-    (ws.root / "env" / "manifest.toml").write_text("schema = 2\n", "utf-8")
+    (ws.root / "env" / "manifest.toml").write_text('schema = 2\nworkspace = ".."\n', "utf-8")
     assert ws.hook("stop") == 0
     assert "hook error" in capsys.readouterr().out
 

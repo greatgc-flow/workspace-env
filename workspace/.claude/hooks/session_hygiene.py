@@ -9,7 +9,8 @@ import subprocess
 from pathlib import Path
 
 WORKSPACE = Path(__file__).resolve().parents[2]
-REPOS = ("peerhub", "VerySimpleGuide")
+REPOS = ("peerhub", "VerySimpleGuide", "workspace-env", "workspace-env/workspace-env-private")
+LEDGER = WORKSPACE / "workspace-env" / "docs" / "owner-requests.md"   # rows with status `deferred` are owner reminders
 TMP = WORKSPACE / "_inbox" / "tmp"
 
 
@@ -44,6 +45,11 @@ def main() -> None:
         if entries:
             shown = ", ".join(entries[:8]) + (" ..." if len(entries) > 8 else "")
             notes.append(f"_inbox/tmp not empty ({len(entries)}): {shown}")
+    if LEDGER.is_file():
+        rows = [r.split("|") for r in LEDGER.read_text(encoding="utf-8").splitlines() if r.startswith("| ")]
+        due = [f"#{c[1].strip()} {c[3].strip()[:90]}" for c in rows if len(c) > 6 and c[6].strip() == "deferred"]
+        if due:
+            notes.append("owner reminders (ledger rows `deferred`; ask the owner whether their condition is met): " + "; ".join(due))
     if notes:
         print("Workspace hygiene (SessionStart hook; leftovers from an earlier session, which may still be running):")
         for note in notes:

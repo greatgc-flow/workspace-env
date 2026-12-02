@@ -1,13 +1,6 @@
-# Repos are listed in env/manifest.toml and cloned by tools/bootstrap.py; each keeps its own git.
-/peerhub/
-/VerySimpleGuide/
+# The private store is cloned inside this repository and ignored by it (path in local.toml).
 /workspace-env-private/
-# Owner files and scratch never enter the environment repo.
-/_inbox/
 # Machine-specific values and private strings (see env/local.example.toml).
 /local.toml
 /.envsync/
-.claude/settings.local.json
 __pycache__/
-# Private lead notes (synced through the private store, never public).
-/CLAUDE.local.md

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Guard the staged content. Installed through a wrapper by tools/bootstrap.py, which sets
-# ENVSYNC_ROOT (workspace root) and ENVSYNC_STORE (public or private).
+# ENVSYNC_ROOT (the workspace-env repository) and ENVSYNC_STORE (public or private).
 root=${ENVSYNC_ROOT:-$(git rev-parse --show-toplevel)}
 store=${ENVSYNC_STORE:-public}
 py=

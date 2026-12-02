@@ -161,7 +161,7 @@ def test_a_store_inside_the_tree_is_allowed_only_as_an_ignored_clone(ws):
     (ws.root / ".gitignore").write_text("/store-clone/\n", "utf-8")
     ws.ctx()  # ignored clone: allowed
     (store / ".git").rmdir()
-    with pytest.raises(es.EnvError, match="overlap"):  # ignored but not a clone
+    with pytest.raises(es.EnvError, match="own clone"):  # ignored but not a clone (a cold destination has no dir at all)
         ws.ctx()
 
 

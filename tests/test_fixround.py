@@ -194,7 +194,7 @@ def test_item4_the_claude_config_dir_inside_the_public_tree_is_a_configuration_e
 def test_item4_an_unignored_in_tree_live_path_is_refused_an_ignored_one_is_fine(ws):
     live = ws.root / "private-area" / "settings.json"
     manifest = (ws.root / "env" / "manifest.toml").read_text("utf-8")
-    manifest += '\n[[entry]]\nid = "area"\nlive = "${WORKSPACE}/private-area/settings.json"\n'
+    manifest += '\n[[entry]]\nid = "area"\nlive = "${WORKSPACE}/workspace-env/private-area/settings.json"\n'
     (ws.root / "env" / "manifest.toml").write_text(manifest, "utf-8")
     put(live, '{"a": 1}')
     with pytest.raises(es.EnvError, match="not ignored"):

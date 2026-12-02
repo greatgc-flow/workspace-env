@@ -1,14 +1,9 @@
 schema = 1
+workspace = ".."   # the workspace root, relative to this repository (a plain folder that holds the clone)
 env_vars = ["HOME", "CLAUDE_CONFIG_DIR", "CODEX_HOME"]   # read from the process environment
-public_auto = ["CLAUDE.md", "AGENTS.md", "docs/owner-requests.md", ".claude/settings.json", ".claude/hooks/*.py", ".claude/skills/*/SKILL.md"]
-# the only public paths a hook may commit (explicit files and one-level globs); code goes through pull requests
-
-[guard]
-# Exact literals the guard lets pass. Keep this short; every line needs a reason.
-allow = [
-  "/c/Users/",   # msys path shape named as an example in docs/design.md (Guard section), not a real path
-  'X:\path',     # neutral placeholder path used in README.md instead of a real local path
-]
+public_auto = ["docs/owner-requests.md"]
+# the only repository paths a hook may commit besides public-entry templates (explicit files and one-level globs, never
+# under workspace/); code goes through pull requests
 
 [[repo]]
 path = "peerhub"
@@ -43,3 +38,46 @@ live = "${HOME}/.gemini/antigravity-cli/settings.json"
 [[entry]]
 id = "claude-local-md"
 live = "${WORKSPACE}/CLAUDE.local.md"
+
+# The rule files the AI CLIs read at the workspace root. Public entries: one explicit file each (no directory, no glob);
+# the template lives in this repository under workspace/, mirroring the live layout, and the hooks commit it straight
+# to main. A new skill is a new entry.
+[[entry]]
+id = "rules-claude-md"
+store = "public"
+live = "${WORKSPACE}/CLAUDE.md"
+
+[[entry]]
+id = "rules-agents-md"
+store = "public"
+live = "${WORKSPACE}/AGENTS.md"
+
+[[entry]]
+id = "rules-settings"
+store = "public"
+live = "${WORKSPACE}/.claude/settings.json"
+
+[[entry]]
+id = "rules-hygiene-hook"
+store = "public"
+live = "${WORKSPACE}/.claude/hooks/session_hygiene.py"
+
+[[entry]]
+id = "skill-cross-check"
+store = "public"
+live = "${WORKSPACE}/.claude/skills/cross-check/SKILL.md"
+
+[[entry]]
+id = "skill-refresh-model-profiles"
+store = "public"
+live = "${WORKSPACE}/.claude/skills/refresh-model-profiles/SKILL.md"
+
+[[entry]]
+id = "skill-release-peerhub"
+store = "public"
+live = "${WORKSPACE}/.claude/skills/release-peerhub/SKILL.md"
+
+[[entry]]
+id = "skill-session-close"
+store = "public"
+live = "${WORKSPACE}/.claude/skills/session-close/SKILL.md"

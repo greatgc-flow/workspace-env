@@ -10,7 +10,7 @@
           },
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/tools/envsync.py\" hook session-start",
+            "command": "python \"$CLAUDE_PROJECT_DIR/workspace-env/tools/envsync.py\" hook session-start",
             "timeout": 30
           }
         ]
@@ -22,7 +22,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/tools/envsync.py\" hook post-tool-use",
+            "command": "python \"$CLAUDE_PROJECT_DIR/workspace-env/tools/envsync.py\" hook post-tool-use",
             "timeout": 30
           }
         ]
@@ -33,7 +33,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/tools/envsync.py\" hook stop",
+            "command": "python \"$CLAUDE_PROJECT_DIR/workspace-env/tools/envsync.py\" hook stop",
             "timeout": 60
           }
         ]

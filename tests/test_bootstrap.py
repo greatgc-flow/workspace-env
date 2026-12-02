@@ -40,14 +40,14 @@ def test_dry_run_changes_nothing_and_says_what_it_would_do(boot, capsys):
     out = capsys.readouterr().out
     assert rc == 1 and "dry run" in out and "proj: would clone" in out and "local.toml: would create" in out
     assert "CLAUDE_PROJECT_SLUG" in out                                   # the undefined variable is named
-    assert not (boot.root / "proj").exists() and not (boot.root / "local.toml").exists()
+    assert not (boot.workspace / "proj").exists() and not (boot.root / "local.toml").exists()
     assert not (boot.root / ".git" / "hooks" / "pre-commit").exists() and not (boot.root / ".envsync").exists()
 
 
 def test_apply_clones_creates_local_toml_and_stops_on_undefined_variables(boot, capsys):
     rc = bootstrap.main(["--root", str(boot.root), "--apply"], env=boot.env)
     out = capsys.readouterr().out
-    assert rc == 1 and (boot.root / "proj" / "f.txt").exists() and (boot.root / "local.toml").exists()
+    assert rc == 1 and (boot.workspace / "proj" / "f.txt").exists() and (boot.root / "local.toml").exists()
     assert "undefined variables" in out and "CLAUDE_PROJECT_SLUG" in out
     assert not (boot.root / ".git" / "hooks" / "pre-commit").exists()      # stopped before the hooks
 
