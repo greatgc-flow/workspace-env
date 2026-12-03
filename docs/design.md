@@ -268,6 +268,22 @@ peer reports another entrypoint), and `ENVSYNC_DISABLE` is not set. Before the h
 workspace root and to a worktree must show the hooks exiting without a write (adoption test). Lanes keep running in
 their own worktree or folder, never the workspace root.
 
+## Shared workspace tools
+
+In this workspace, use the shared Python 3.15 environment at `../_sys/env/venv` from the workspace root.
+For the standard local test and type-check run, use `python -m pytest -q -n 6` and `python -m pyright`.
+Run PyYAML-dependent tests in CI only. See each repo's docs for its test scope.
+If a Git Bash heredoc halves doubled backslashes, use the file editor or construct them with `chr(92)`.
+
+## Session close
+
+Keep each touched repo's `NOW.md` current and under 30 lines. Persist remaining work in its repo or issue.
+Remove your worktrees and merged branches (local and remote). Leave other sessions' checkouts alone.
+Remove only your own scratch in `_inbox/tmp/` using literal paths. Keep owner files in `_inbox/`.
+Promote lessons using the workspace knowledge-placement table and delete superseded copies.
+Supply one English paste-ready handoff prompt only when another session must act differently.
+If cleanup needs verification, run `python .claude/hooks/session_hygiene.py` from the workspace root and check for your leftovers.
+
 ## Private store
 
 Required for entries: `local.toml` sets `private_store` (path of the clone) and `private_remote` (its owner-approved
