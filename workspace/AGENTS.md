@@ -1,28 +1,26 @@
-# Workspace conventions (every AI)
+# Workspace conventions
 
-Repos here: `peerhub/`, `VerySimpleGuide/`, `workspace-env/` (all PUBLIC; `review-bench-private/` is PRIVATE benchmark data for peerhub #551; `workspace-env/` is the environment framework and holds the PRIVATE store as a nested ignored clone, `workspace-env/workspace-env-private/`); every repository worked on from this workspace is cloned under its root and read locally, not through the GitHub API (owner, 2026-12-02). Each repo's README/docs are the authority; this file only routes. Start every task from the repo's `NOW.md` (state, next steps; recent flow = top of CHANGELOG). Other projects are worked on in other workspaces (lead notes: `CLAUDE.local.md`, untracked). Rules for the lead only live in `CLAUDE.md`; a peer's role rules live in the repo `AGENTS.md` ("Lane rules") and the role file it names.
+Clone repos under this workspace and read them locally. Start with repo `NOW.md` and the top of `CHANGELOG.md` when present. Use repo README/docs and lane rules. Do other projects in their own workspaces.
 
-## Common rules (every AI, every role)
+- Use English in repo text, issues, prompts, replies and reports.
+- Keep secrets, email addresses, personal data and other projects' names out of public material. Use neutral names for shared-store streams.
+- Work inside the assigned workspace. Only the lead makes Git writes.
+- Report permission or classifier denials once and never work around them. Use literal paths with `rm -rf`, never globs or `$(...)`.
+- For quota, use `peerhub diag --plan`, never `peerhub monitor` (human screen). See `peerhub explain parallel-quota`.
+- For shared test tools, see [workspace setup](workspace-env/docs/design.md#shared-workspace-tools).
 
-- English in repo text, issues, prompts, replies and reports.
-- Public repos: no secrets, email addresses, personal data or other projects' names. The shared PeerHub store shows other projects' stream names; never copy them into files, commits, issues or tests (invent neutral names).
-- Peers make no Git writes; the lead is the only Git writer. Work only inside the workspace you were given.
-- Report a permission or classifier denial once; never work around it. Never `rm -rf` with `$(...)` or globs; literal paths only.
-- A bug fix ships with its regression test; a durable requirement gets a requirements row and its pinning test in the owning repo.
-- Quota: AIs read `peerhub diag --plan` (pools, load, RAM), never `peerhub monitor` (human screen); see `peerhub explain parallel-quota`.
-- Tests: `python -m pytest -q -n 6`, `python -m pyright` (shared venv `../_sys/env/venv` from the workspace root, Python 3.15; pyyaml tests run in CI only). Document conversion: `markitdown-gc FILE` (not `markitdown`).
-
-## Where knowledge lives (one home each; the loop)
+## Where knowledge lives
 
 | Kind | Home |
 | --- | --- |
-| Facts, owner policy PeerHub can carry | PeerHub output and config (`diag --plan`, `models.toml`) |
-| Durable product behaviour | repo `docs/requirements.md` row + pinning test (owner rows frozen) |
-| Must happen without anyone remembering | test/CI, or a hook in `.claude/settings.json` |
-| Repeatable procedure | repo doc (the text) + a thin skill in `.claude/skills/` (the trigger) |
-| Symptom -> fix lesson | repo lessons (`peerhub explain`) |
-| State, next steps / open work | repo `NOW.md` / GitHub issues |
-| How the owner wants work done | `CLAUDE.md` (lead), this file (every AI), lane rules (peers) |
-| Why a preference exists, nothing above can hold it | lead memory |
+| Facts and dispatch policy | CLI output and config |
+| Bug fix | Regression test |
+| Durable behavior | Owning repo requirements row and pinning test, same turn. Owner rows are frozen. |
+| Automatic rule | Test, CI or hook |
+| Procedure | Owning repo doc and thin skill trigger |
+| Lesson | Repo lessons (`peerhub explain`) |
+| State and open work | Repo `NOW.md` and issues |
+| Owner rules | Lead, workspace or lane instructions |
+| Otherwise unrecordable preference rationale | Lead memory |
 
-Loop: measure or review -> issue -> fix with test -> the most executable home above -> release -> measure again. At session close (skill `session-close`), move each new lesson up this table and delete any lower copy a higher home now enforces.
+Measure or review, file an issue, fix with a test, release and measure again. At session close, promote lessons and delete superseded copies.

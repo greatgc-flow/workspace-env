@@ -34,12 +34,12 @@ case "$peer" in
     *) printf 'Unknown peer seat: %s\n' "$peer" >&2; exit 2 ;;
 esac
 edits='No edits.'
-if (( ${#writable[@]} )); then
+if (( $${#writable[@]} )); then
     edits='Edit only files listed in GRANT.'
 fi
 
-script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd) || exit 1
-python="${CROSS_CHECK_PYTHON:-$script_dir/../../../../../_sys/env/venv/Scripts/python.exe}"
+script_dir=$(cd -- "$(dirname -- "$${BASH_SOURCE[0]}")" && pwd) || exit 1
+python="$${CROSS_CHECK_PYTHON:-$script_dir/../../../../../_sys/env/venv/Scripts/python.exe}"
 if [[ ! -f $brief || ! -r $brief ]]; then
     printf 'Cannot read brief: %s\n' "$brief" >&2
     exit 2
@@ -47,7 +47,7 @@ fi
 
 first_line=
 IFS= read -r first_line < "$brief" || true
-first_line=${first_line#$'\xef\xbb\xbf'}
+first_line=$${first_line#$'\xef\xbb\xbf'}
 raw=
 query=
 trap '[[ -z $raw ]] || rm -f -- "$raw"; [[ -z $query ]] || rm -f -- "$query"' EXIT
@@ -60,8 +60,8 @@ fi
 
 raw=$(mktemp -- "$out.stdout.XXXXXX") || exit 1
 : > "$out.err" && : > "$out.json" || exit 1
-peerhub ask "$peer" -p "$profile" -w "$workspace" "${writable[@]}" --class "$class" \
-    --stream "$stream" --query-file "$brief" "${expected[@]}" --final-only --timeout-seconds 3600 \
+peerhub ask "$peer" -p "$profile" -w "$workspace" "$${writable[@]}" --class "$class" \
+    --stream "$stream" --query-file "$brief" "$${expected[@]}" --final-only --timeout-seconds 3600 \
     > "$raw" 2> "$out.err"
 rc=$?
 

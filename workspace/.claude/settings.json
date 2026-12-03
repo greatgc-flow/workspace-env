@@ -35,9 +35,49 @@
             "type": "command",
             "command": "python \"$CLAUDE_PROJECT_DIR/workspace-env/tools/envsync.py\" hook stop",
             "timeout": 60
+          },
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/context_budget.py\"",
+            "timeout": 15
           }
         ]
       }
     ]
+  },
+  "bashOutputMaxChars": 8000,
+  "bashEditDiffEnabled": false,
+  "enableArtifact": false,
+  "disableClaudeAiConnectors": true,
+  "skillOverrides": {
+    "dataviz": "off",
+    "claude-in-chrome": "off",
+    "run": "off",
+    "plugin-authoring": "off",
+    "anthropic-skills:artifact-emulator": "off",
+    "anthropic-skills:built-in-browser": "off",
+    "anthropic-skills:chrome-browser": "off",
+    "anthropic-skills:computer-use": "off",
+    "anthropic-skills:deep-research": "off",
+    "anthropic-skills:docs": "off",
+    "anthropic-skills:docx": "off",
+    "anthropic-skills:google-workspace": "off",
+    "anthropic-skills:import-memory": "off",
+    "anthropic-skills:morning": "off",
+    "anthropic-skills:pdf": "off",
+    "anthropic-skills:pptx": "off",
+    "anthropic-skills:skill-creator": "off",
+    "anthropic-skills:xlsx": "off",
+    "keybindings-help": "user-invocable-only",
+    "claude-approvals": "user-invocable-only",
+    "schedule": "user-invocable-only",
+    "loop": "user-invocable-only",
+    "init": "user-invocable-only",
+    "security-review": "user-invocable-only",
+    "statusline-setup": "user-invocable-only",
+    "fewer-permission-prompts": "user-invocable-only",
+    "workflow-authoring": "name-only",
+    "ship-local": "user-invocable-only",
+    "steward": "user-invocable-only"
   }
 }

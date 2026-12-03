@@ -1,8 +1,7 @@
 # Owner requests
 
 The ledger of the workspace owner's requests: what was asked, how it was read, where it is enforced, and its state.
-The lead records each request the same turn and checks every new request against this ledger and the rule files;
-a contradiction or conflict goes back to the owner at once, an ambiguous request is refined with questions first.
+The lead follows the owner-ledger rule in the workspace `CLAUDE.md`.
 Public file: neutral wording only (no local paths, private project names or personal data); the owner's words are
 translated to English. Older standing rules live in `CLAUDE.md` and `AGENTS.md` and are not repeated here.
 
@@ -78,3 +77,16 @@ Status: `active` (in force), `done` (one-off, finished), `superseded by #n`.
 | 67 | 2026-12-03 | Environment, permission and token-efficiency work: detail and document it up to just before TDD (requirements rows, test cases, exact changes), on top of rows 65-66. | In progress |
 | 68 | 2026-12-03 | Relax the cross-review conditions for the row-67 doc according to quota (fewer or cheaper seats when pools are low). | In progress |
 | 69 | 2026-12-03 | After the running fable draft, save cc tokens as much as possible (route writing and review to cx/ag; lead keeps turns and reads minimal). | In progress |
+| 70 | 2026-12-03 | Investigate what occupies context and tokens in the current lead session, remove every inefficiency found ("zero waste"), and reflect it in PeerHub (logic, guide) where possible. | In progress |
+| 71 | 2026-12-03 | Root-cause analysis of lead token/context bloat and recurrence prevention, filed in detail (hooks, skills, harness, tools, full environment) as issues in peerhub and workspace-env; remove every inefficiency in parallel; then tidy up for a new session and give a one-line prompt. | In progress |
+| 72 | 2026-12-03 | Improve release speed from the next publication: fold legacy full-matrix removal, PR CI sharding (#571) and the run-waits-for-main-push fix into 0.30.6 (already Tier 3 because of a pinned test change). | In progress |
+| 73 | 2026-12-03 | Review MECE whether each environment/permission/token-efficiency item belongs in peerhub or workspace-env. Owner away for a few hours. | In progress |
+| 74 | 2026-12-03 | Gather every issue raised so far, resolve them, then release everything at once (one release, version 0.30.5). | In progress |
+| 75 | 2026-12-03 | Overnight, take it steadily: clean up every remaining issue and branch, then release everything; use astra for analysis and design up to just before TDD where needed. | In progress |
+| 76 | 2026-12-03 | Priority: fundamentals and zero token/context waste above everything else (both in the lead's own work and in what ships). | In progress |
+| 77 | 2026-12-03 | Astra review: nothing left over across the workspace GitHub repos (issues, PRs, branches); also review local test runs for parallel/async inefficiencies. | In progress |
+| 78 | 2026-12-03 | Recurring CRLF problem (system gitconfig autocrlf=true makes patched/new files CRLF and breaks byte-pinned hashes): find a structural fix. | In progress |
+| 79 | 2026-12-03 | Design PeerHub monitor views for lead/session token and context efficiency (items, layout; accurate, intuitive, very simple bars/charts/diagrams; legends and details on click) plus the most effective token/context management (cache vs handoff tradeoff points), researched recursively and MECE, detailed to just before TDD; astra and fable. | In progress |
+| 80 | 2026-12-03 | Research recursively and MECE every factor that affects quota (tokens, context, cache, and more) across providers; analyse, design and document in detail. | In progress |
+| 81 | 2026-12-03 | Minimise instruction and memory files; move every project-specific item to its own repo; keep instructions and memory as light as possible and remove inefficient or excessive procedures. | In progress |
+| 82 | 2026-12-03 | Owner asleep for 8 hours: carry everything to completion as far as possible, close the session and leave one new-session prompt. | In progress |
