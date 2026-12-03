@@ -90,3 +90,5 @@ Status: `active` (in force), `done` (one-off, finished), `superseded by #n`.
 | 80 | 2026-12-03 | Research recursively and MECE every factor that affects quota (tokens, context, cache, and more) across providers; analyse, design and document in detail. | In progress |
 | 81 | 2026-12-03 | Minimise instruction and memory files; move every project-specific item to its own repo; keep instructions and memory as light as possible and remove inefficient or excessive procedures. | In progress |
 | 82 | 2026-12-03 | Owner asleep for 8 hours: carry everything to completion as far as possible, close the session and leave one new-session prompt. | In progress |
+| 83 | 2026-12-04 | Workspace repos keep receiving GitHub issues and branches: periodically collect them, analyse and design, then improve and re-release. | In progress |
+| 84 | 2026-12-04 | Periodic intake must analyse and design to just before TDD and document it before improving and re-releasing. | In progress |
