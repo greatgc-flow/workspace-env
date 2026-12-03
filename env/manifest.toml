@@ -67,6 +67,41 @@ store = "public"
 live = "${WORKSPACE}/.claude/hooks/session_hygiene.py"
 
 [[entry]]
+id = "rules-context-budget-hook"
+store = "public"
+live = "${WORKSPACE}/.claude/hooks/context_budget.py"
+
+[[entry]]
+id = "rules-context-budget-test"
+store = "public"
+live = "${WORKSPACE}/.claude/hooks/test_context_budget.py"
+
+[[entry]]
+id = "skill-cross-check-chain-py"
+store = "public"
+live = "${WORKSPACE}/.claude/skills/cross-check/scripts/_chain.py"
+
+[[entry]]
+id = "skill-cross-check-ask-sh"
+store = "public"
+live = "${WORKSPACE}/.claude/skills/cross-check/scripts/ask.sh"
+
+[[entry]]
+id = "skill-cross-check-audit-py"
+store = "public"
+live = "${WORKSPACE}/.claude/skills/cross-check/scripts/audit.py"
+
+[[entry]]
+id = "skill-cross-check-chain-sh"
+store = "public"
+live = "${WORKSPACE}/.claude/skills/cross-check/scripts/chain.sh"
+
+[[entry]]
+id = "skill-cross-check-collect-py"
+store = "public"
+live = "${WORKSPACE}/.claude/skills/cross-check/scripts/collect.py"
+
+[[entry]]
 id = "skill-cross-check"
 store = "public"
 live = "${WORKSPACE}/.claude/skills/cross-check/SKILL.md"
