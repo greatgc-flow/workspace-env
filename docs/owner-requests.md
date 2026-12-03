@@ -92,3 +92,4 @@ Status: `active` (in force), `done` (one-off, finished), `superseded by #n`.
 | 82 | 2026-12-03 | Owner asleep for 8 hours: carry everything to completion as far as possible, close the session and leave one new-session prompt. | In progress |
 | 83 | 2026-12-04 | Workspace repos keep receiving GitHub issues and branches: periodically collect them, analyse and design, then improve and re-release. | In progress |
 | 84 | 2026-12-04 | Periodic intake must analyse and design to just before TDD and document it before improving and re-releasing. | In progress |
+| 85 | 2026-12-04 | Proceed while watching quota PACE. | In progress |
