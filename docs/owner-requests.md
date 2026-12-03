@@ -77,3 +77,4 @@ Status: `active` (in force), `done` (one-off, finished), `superseded by #n`.
 | 66 | 2026-12-03 | Pick the right (lower) `bashOutputMaxChars`; document the proposed settings (row 65 items 1-4) and every remaining item so PeerHub (e.g. `peerhub guide`) lets an orchestrator check and fix its environment, permissions and token efficiency; astra reviews, fable supplements, then implement; measure where useful. | In progress |
 | 67 | 2026-12-03 | Environment, permission and token-efficiency work: detail and document it up to just before TDD (requirements rows, test cases, exact changes), on top of rows 65-66. | In progress |
 | 68 | 2026-12-03 | Relax the cross-review conditions for the row-67 doc according to quota (fewer or cheaper seats when pools are low). | In progress |
+| 69 | 2026-12-03 | After the running fable draft, save cc tokens as much as possible (route writing and review to cx/ag; lead keeps turns and reads minimal). | In progress |
