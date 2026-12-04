@@ -16,14 +16,14 @@
         ]
       }
     ],
-    "PostToolUse": [
+    "PreToolUse": [
       {
-        "matcher": "Write|Edit|MultiEdit",
+        "matcher": "Bash|PowerShell",
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/workspace-env/tools/envsync.py\" hook post-tool-use",
-            "timeout": 30
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/block_monitor.py\"",
+            "timeout": 10
           }
         ]
       }
@@ -31,11 +31,6 @@
     "Stop": [
       {
         "hooks": [
-          {
-            "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/workspace-env/tools/envsync.py\" hook stop",
-            "timeout": 60
-          },
           {
             "type": "command",
             "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/context_budget.py\"",
