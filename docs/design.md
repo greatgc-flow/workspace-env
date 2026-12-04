@@ -222,8 +222,9 @@ hook <event>`), and exit 0 on every failure (they report, they never block the s
 from `__file__` (or `--root`), never from the cwd. They act only in a lead session (see Peers); otherwise they exit
 before any git or file operation.
 
-The synced workspace settings template disables unused connector discovery, artifacts and reviewed built-in skills.
-`tests/test_workspace_policy.py` pins the inventory for #14 R6 and owner ledger row 93. The [PR checklist](design/improvement-loop.md#l01-pr-checklist) tracks the paired `/context` readings and required actions.
+The synced workspace template opts out of Claude.ai connectors and sets an empty MCP allowlist. The workspace policy
+test pins model-visible skills and preserves the owner's built-in slash commands for #14 R6 and ledger row 93.
+The PR checklist tracks the effective MCP inventory, paired `/context` readings and required actions. [L01 policy and checklist](design/improvement-loop.md#l01-policy).
 
 | Event | Action | Cost |
 | --- | --- | --- |

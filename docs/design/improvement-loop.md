@@ -1,6 +1,6 @@
 # Working-environment improvement loop
 
-Build one change, measure it, review the result, analyze one cause, improve it with a regression test, verify the deployed change and measure the next comparable task. Keep the tracking issue open through that last measurement. Row 89 assigns the PR to cross-family review. Row 93 requires enforced workspace trimming and a measured before/after. [Ledger row 89](../owner-requests.md#owner-requests) (`docs/owner-requests.md:100`), row 93 (`git show origin/main:docs/owner-requests.md`), #14 R6.
+Build one change, measure it, review the result, analyze one cause, improve it with a regression test, verify the deployed change and measure the next comparable task. Keep the tracking issue open through that last measurement. Row 89 assigns the PR to cross-family review. Row 93 requires enforced workspace trimming and a measured before/after. [Owner ledger rows 89 and 93](../owner-requests.md#owner-requests), #14 R6.
 
 ## What runs and when
 
@@ -29,29 +29,23 @@ Each slice has one failing assertion at one entry point. The test named in each 
 
 | Order / ID | First red test and assertion | Minimal implementation and other files |
 | --- | --- | --- |
-| 1 · L01 | `tests/test_workspace_policy.py::test_workspace_template_disables_unused_inventory`. Assert the template’s projection onto the pinned connector and unused-skill keys equals the approved fixture. | Set the mismatching keys in `workspace/.claude/settings.json`. Put the pinned list and expected values in the test. Complete the PR measurement below. #14 R6, ledger row 93. |
+| 1 · L01 (implemented) | `tests/test_workspace_policy.py::test_workspace_template_pins_model_visible_inventory`. Assert that the template matches the model-visible skill and MCP allowlists and preserves the owner's slash commands. | Restore the eleven slash commands and set the empty MCP allowlist in `workspace/.claude/settings.json`. Complete the PR measurement below. #14 R6, ledger row 93. |
 | 2 · L03 | `tests/test_issue_transfer.py::test_missing_acceptance_id_blocks_close`. Drop one required ID from its destination fixture and assert the pre-close command exits nonzero. | Add `tools/check_issue_transfer.py` with the exact-ID coverage rule below. Run on demand when consolidating an issue. #7 Acceptance, ledger rows 71 and 88. |
 | 3 · L04 (implemented) | `tests/test_ci_collection.py::test_ci_collects_hidden_hook_tests`. Assert the active pytest step’s argument list includes `workspace/.claude/hooks`. | Change that step in `.github/workflows/ci.yml` to `python -m pytest -q tests workspace/.claude/hooks`. Source: `.github/workflows/ci.yml:20–23`. |
 | 4 · L05 (implemented) | `workspace/.claude/hooks/test_context_budget.py::test_stop_message_and_cooldown`. Replace line 73’s `assert run_hook(assistant(220_000)) is None` with `assert "stop budget (220,000 tokens)" in run_hook(assistant(220_000))` after the 219,999 warning. | In `workspace/.claude/hooks/context_budget.py` let a first stop-band crossing bypass the growth cooldown in the existing transaction. Move the later repeat input at line 77 to 240,000, exactly 20,000 after the new stop. #11, `context_budget.py:40–72`. |
 | 5 · L06 (implemented) | `tests/test_followup_audit.py::test_predeployment_observation_keeps_followup_open`. Supply an observation for the deployed revision that began before deployment. Assert the close audit reports the follow-up pending. | Add a narrow `--follow-up` mode to `workspace/.claude/skills/cross-check/scripts/audit.py`. Compare the supplied observation with the deployment receipt. Invoke it for a tracked trial from `workspace/.claude/skills/session-close/SKILL.md`. #8 Done-when, ledger row 89. |
 | Later · L02 | `tests/test_followup_audit.py::test_incomparable_context_pair_is_inconclusive`. Change only the client version between two fixture readings. Assert the comparison is inconclusive. | Add optional pair comparison to the existing audit helper only after a second PR needs the same manual comparison. #11 Acceptance. |
 
-**L01 fixture.** Pin expected values independently of the candidate file. Read the real workspace template as the test input. The expected fixture requires `disableClaudeAiConnectors=true`, `enableArtifact=false` and `off` for every reviewed unused built-in. Pin the following initial inventory as literal identifiers in the test fixture. Preserve explicit access to `code-review` and `update-config`, which have recorded invocations. If a required-action probe identifies an indirect dependency, correct its classification in the same reviewed PR. A missing key fails the same equality assertion. Sources: `workspace/.claude/settings.json:48–86`, #14 R6, #18 Environment and Applied now.
+### L01 policy
 
-| Fixture group | Required values |
-| --- | --- |
-| Current off entries | `dataviz`, `claude-in-chrome`, `run`, `plugin-authoring`, `workflow-authoring`, `claude-api` each map to `off`. |
-| Bundled skill namespace | Pin each of `artifact-emulator`, `built-in-browser`, `chrome-browser`, `computer-use`, `deep-research`, `docs`, `docx`, `google-workspace`, `import-memory`, `morning`, `pdf`, `pptx`, `skill-creator`, `xlsx` with the literal `anthropic-skills:` prefix and value `off`. |
-| Unused entries currently explicit-only | Pin `keybindings-help`, `claude-approvals`, `schedule`, `loop`, `init`, `security-review`, `statusline-setup`, `fewer-permission-prompts`, `ship-local`, `steward` and `simplify` as `off`. |
+The test derives model visibility from the synced skill templates and the reviewed built-in inventory. It counts `on`, `name-only` and the default when an override is absent. A skill hidden by its author or by an `off` or `user-invocable-only` override contributes no listing. The model-visible allowlist contains the four workspace skills. The test preserves the owner's built-in slash commands as `user-invocable-only`.
 
-The fixture groups are proposed classifications using the workspace template and reported usage. Checking the identifiers literally also detects a removed override (`workspace/.claude/settings.json:52–86`, #14 R6, #18 Environment).
-
-**L01 status.** The template policy and its regression test are implemented. PR measurement remains open for #14 R6 and ledger row 93.
+The project sets `disableClaudeAiConnectors: true` and `allowedMcpServers: []`. The first prevents Claude.ai connectors from attaching. The empty allowlist admits no user-configured MCP servers from this template. Organization-provided servers and managed allowlist policy can affect the effective inventory, so the PR checks the actual launch. Source is the installed Claude Code 2.1.336 settings schema and the synced template. PR measurement remains open for #14 R6 and ledger row 93.
 
 ### L01 PR checklist
 
 - [ ] Launch the pre-change revision in a clean workspace and record `/context` and required-action outcomes.
-- [ ] Sync the candidate template, restart under the same conditions, and repeat `/context` and the required actions. Confirm unused connector instructions are gone and required routes work.
+- [ ] Sync the candidate template, restart under the same conditions, and repeat `/context` and the required actions. Check `/mcp` for unexpected servers, `/context` for their instructions, and the restored slash commands for access.
 - [ ] Record the candidate revision, client version, scope, before, after and delta for each category, and required-action outcomes in the PR. If managed settings hide the effect, record the override and leave R6 open.
 
 ### L06 input
