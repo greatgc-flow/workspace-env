@@ -46,6 +46,7 @@ The project sets `disableClaudeAiConnectors: true` and `allowedMcpServers: []`. 
 
 - [ ] Launch the pre-change revision in a clean workspace and record `/context` and required-action outcomes.
 - [ ] Sync the candidate template, restart under the same conditions, and repeat `/context` and the required actions. Check `/mcp` for unexpected servers, `/context` for their instructions, and the restored slash commands for access.
+- [ ] When adding an MCP server, edit `allowedMcpServers: []` in the template and check `/mcp` after restarting.
 - [ ] Record the candidate revision, client version, scope, before, after and delta for each category, and required-action outcomes in the PR. If managed settings hide the effect, record the override and leave R6 open.
 
 ### L06 input
@@ -77,7 +78,7 @@ All eight issue bodies and comments were available for this revision. Citations 
 | `I7_A4` | Results over 3,000 characters below 2% in comparable work. | #19 |
 | `I7_A5` | Measured fixed-overhead reduction from unused MCP and skill listings. | #14 R6 |
 
-**Pre-close rule.** Read a fresh source export and its designated destination issues. Compare each source ID to exact tokens in the designated destination’s acceptance section or a tracked pytest function name. For example, `test_I7_A3_command_rate` covers `I7_A3`; `I7_A30` does not. A destination must carry the criterion with the ID. The reviewer checks its meaning. The script reports missing IDs and exits nonzero.
+**Pre-close rule.** Read a fresh source export and its designated destination issues. Match each source ID to an exact ID at the start of a list item in the designated destination’s acceptance section or to an exact ID in a tracked pytest function name. For example, `test_I7_A3_command_rate` covers `I7_A3`; `I7_A30` does not. A destination must carry the criterion with the ID. The reviewer checks its meaning. The script reports missing IDs and exits nonzero.
 
 An unreadable source, an empty inventory, or an unlabelled new source criterion blocks closure. Treat the pinned inventory as a floor and include every additional source ID. The lead uses the command’s successful exit as the prerequisite for closing the source, including split sources. Its inputs are explicit, so testing needs neither GitHub nor the private export directory. Sources: #7 Acceptance, `docs/owner-requests.md:82,99`.
 

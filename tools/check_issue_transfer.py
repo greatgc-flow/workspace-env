@@ -50,6 +50,16 @@ def source_inventory(body):
     return inventory, problems
 
 
+def destination_inventory(body):
+    covered = set()
+    for section in acceptance_sections(body):
+        for criterion in LIST_ITEM.split(section)[1:]:
+            acceptance_id = ISSUE_ID.match(criterion.removeprefix("`"))
+            if acceptance_id:
+                covered.add(acceptance_id[0])
+    return covered
+
+
 def tracked_test_ids(paths):
     ids = set()
     for path in paths:
@@ -83,7 +93,7 @@ def main():
         inventory, problems = source_inventory(args.source.read_text(encoding="utf-8-sig"))
         for number in (14, 19):
             body = getattr(args, f"issue_{number}").read_text(encoding="utf-8-sig")
-            covered = set(ISSUE_ID.findall("\n".join(acceptance_sections(body))))
+            covered = destination_inventory(body)
             covered.update(tracked_test_ids(getattr(args, f"tests_{number}")))
             for acceptance_id, destination in sorted(inventory.items()):
                 if destination == number and acceptance_id not in covered:

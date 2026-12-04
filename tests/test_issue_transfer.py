@@ -2,8 +2,15 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
 
-def test_missing_acceptance_id_blocks_close(tmp_path):
+
+@pytest.mark.parametrize(
+    "mentions",
+    ["", "\nThis covers other work, not I7_A3.\n\n- An unrelated criterion, not I7_A3.\n"],
+    ids=["missing", "mentioned-in-prose"],
+)
+def test_missing_acceptance_id_blocks_close(tmp_path, mentions):
     source = tmp_path / "source.md"
     issue_14 = tmp_path / "issue-14.md"
     issue_19 = tmp_path / "issue-19.md"
@@ -22,7 +29,7 @@ def test_missing_acceptance_id_blocks_close(tmp_path):
         "- I7_A1 Routine prompts produce no hook output.\n"
         "- I7_A2 Clean starts report no failures.\n"
         "- I7_A30 An unrelated criterion.\n"
-        "- I7_A4 Oversized results stay below the limit.\n",
+        "- I7_A4 Oversized results stay below the limit.\n" + mentions,
         encoding="utf-8",
     )
     checker = Path(__file__).resolve().parents[1] / "tools/check_issue_transfer.py"
