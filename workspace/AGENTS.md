@@ -6,7 +6,8 @@ Clone repos under this workspace and read them locally. Start with repo `NOW.md`
 - Keep secrets, email addresses, personal data and other projects' names out of public material. Use neutral names for shared-store streams.
 - Work inside the assigned workspace. Only the lead makes Git writes.
 - Report permission or classifier denials once and never work around them. Use literal paths with `rm -rf`, never globs or `$(...)`.
-- For quota, use `peerhub diag --plan`, never `peerhub monitor` (human screen). See `peerhub explain parallel-quota`.
+- For quota, use `peerhub diag --plan`; `peerhub monitor` is a human screen and a hook blocks it.
+- Keep tool output small: `pytest -q --tb=line` piped to `tail`, `git -C <repo>` instead of `cd`, `grep -n` before narrow reads.
 - For shared test tools, see [workspace setup](workspace-env/docs/design.md#shared-workspace-tools).
 
 ## Where knowledge lives
@@ -15,7 +16,7 @@ Clone repos under this workspace and read them locally. Start with repo `NOW.md`
 | --- | --- |
 | Facts and dispatch policy | CLI output and config |
 | Bug fix | Regression test |
-| Durable behavior | Owning repo requirements row and pinning test with the change; reuse existing coverage. Owner words are frozen. |
+| Durable behavior | Pinning test with the change; a requirements row only for safety and owner rules. |
 | Automatic rule | Test, CI or hook |
 | Procedure | Owning repo doc and thin skill trigger |
 | Lesson | Repo lessons (`peerhub explain`) |
@@ -23,4 +24,4 @@ Clone repos under this workspace and read them locally. Start with repo `NOW.md`
 | Owner rules | Lead, workspace or lane instructions |
 | Otherwise unrecordable preference rationale | Lead memory |
 
-Measure or review, file an issue, fix with a test, release and measure again. At session close, promote lessons and delete superseded copies.
+File an issue, fix with a test. Rules expire unless a test, hook or CI check carries them; prefer deleting a rule to adding one.

@@ -59,8 +59,8 @@ def main() -> None:
         session_id = hook_input["session_id"]
         if not isinstance(session_id, str) or not session_id:
             return
-        warn = int(os.environ.get("LEAD_CONTEXT_WARN", "150000"))
-        stop = int(os.environ.get("LEAD_CONTEXT_STOP", "220000"))
+        warn = int(os.environ.get("LEAD_CONTEXT_WARN", "100000"))
+        stop = int(os.environ.get("LEAD_CONTEXT_STOP", "130000"))
         tokens = context_tokens(Path(hook_input["transcript_path"]))
         if tokens is None or tokens < min(warn, stop) or not record_reminder(session_id, tokens, stop):
             return

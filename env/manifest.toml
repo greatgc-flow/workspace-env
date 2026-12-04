@@ -1,7 +1,7 @@
 schema = 1
 workspace = ".."   # the workspace root, relative to this repository (a plain folder that holds the clone)
 env_vars = ["HOME", "CLAUDE_CONFIG_DIR", "CODEX_HOME"]   # read from the process environment
-public_auto = ["docs/owner-requests.md"]
+public_auto = []
 # the only repository paths a hook may commit besides public-entry templates (explicit files and one-level globs, never
 # under workspace/); code goes through pull requests
 
@@ -70,6 +70,11 @@ live = "${WORKSPACE}/.claude/hooks/session_hygiene.py"
 id = "rules-context-budget-hook"
 store = "public"
 live = "${WORKSPACE}/.claude/hooks/context_budget.py"
+
+[[entry]]
+id = "rules-block-monitor-hook"
+store = "public"
+live = "${WORKSPACE}/.claude/hooks/block_monitor.py"
 
 [[entry]]
 id = "rules-context-budget-test"
