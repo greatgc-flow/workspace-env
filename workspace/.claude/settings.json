@@ -49,6 +49,7 @@
   "bashEditDiffEnabled": false,
   "enableArtifact": false,
   "disableClaudeAiConnectors": true,
+  "allowedMcpServers": [],
   "skillOverrides": {
     "dataviz": "off",
     "claude-in-chrome": "off",

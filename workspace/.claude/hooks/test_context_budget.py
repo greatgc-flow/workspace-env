@@ -70,11 +70,11 @@ def test_warn_cooldown_is_per_session(run_hook):
 
 def test_stop_message_and_cooldown(run_hook):
     assert "warning budget" in run_hook(assistant(219_999))
-    assert run_hook(assistant(220_000)) is None
+    assert "stop budget (220,000 tokens)" in run_hook(assistant(220_000))
     message = run_hook(assistant(220_000), session_id="at-stop")
     assert "stop budget (220,000 tokens)" in message
     assert "write your handoff and ask the owner to run /clear" in message
-    assert "stop budget" in run_hook(assistant(239_999))
+    assert "stop budget" in run_hook(assistant(240_000))
 
 
 def test_custom_thresholds(run_hook, monkeypatch):

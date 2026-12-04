@@ -37,7 +37,7 @@ def context_tokens(transcript: Path) -> int | None:
     return None
 
 
-def record_reminder(session_id: str, tokens: int) -> bool:
+def record_reminder(session_id: str, tokens: int, stop: int) -> bool:
     STATE_DIR.mkdir(parents=True, exist_ok=True)
     # Claim the reminder in one transaction, skipping it if another hook holds the lock.
     with closing(sqlite3.connect(STATE_DIR / "reminders.sqlite3", timeout=0)) as state, state:
@@ -46,8 +46,9 @@ def record_reminder(session_id: str, tokens: int) -> bool:
         update = state.execute(
             "INSERT INTO reminders VALUES (?, ?) "
             "ON CONFLICT(session_id) DO UPDATE SET tokens = excluded.tokens "
-            "WHERE excluded.tokens - reminders.tokens >= ?",
-            (session_id, tokens, REMINDER_GROWTH),
+            "WHERE excluded.tokens - reminders.tokens >= ? "
+            "OR (reminders.tokens < ? AND excluded.tokens >= ?)",
+            (session_id, tokens, REMINDER_GROWTH, stop, stop),
         )
         return update.rowcount == 1
 
@@ -61,7 +62,7 @@ def main() -> None:
         warn = int(os.environ.get("LEAD_CONTEXT_WARN", "150000"))
         stop = int(os.environ.get("LEAD_CONTEXT_STOP", "220000"))
         tokens = context_tokens(Path(hook_input["transcript_path"]))
-        if tokens is None or tokens < min(warn, stop) or not record_reminder(session_id, tokens):
+        if tokens is None or tokens < min(warn, stop) or not record_reminder(session_id, tokens, stop):
             return
 
         if tokens >= stop:

@@ -5,6 +5,7 @@ import json
 import math
 import sys
 from collections import defaultdict
+from datetime import datetime
 from pathlib import Path
 
 
@@ -167,14 +168,64 @@ def positive(value):
     return number
 
 
+def timestamp(value):
+    parsed = datetime.fromisoformat(value)
+    if parsed.tzinfo is None:
+        raise ValueError("Timestamp requires a UTC offset.")
+    return parsed
+
+
+def measure_follow_up(args):
+    if args.session is None or args.deployment is None or args.observation is None:
+        return False
+    try:
+        deployment = json.loads(args.deployment.read_text(encoding="utf-8-sig"))
+        observation = json.loads(args.observation.read_text(encoding="utf-8-sig"))
+        revision = deployment["revision"]
+        outcome = observation["outcome"]
+        if not isinstance(revision, str) or not revision.strip() or revision != observation["revision"]:
+            return False
+        if not isinstance(outcome, str) or not outcome.strip():
+            return False
+        deployed_at = timestamp(deployment["deployed_at"])
+        started_at = timestamp(observation["started_at"])
+        ended_at = timestamp(observation["ended_at"])
+        if not deployed_at < started_at <= ended_at:
+            return False
+        audit = Audit()
+        audit.scan(args.session, args.since_line or 1)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError):
+        return False
+    if not audit.usage:
+        return False
+    print(f"Follow-up measured ({json.dumps(outcome, ensure_ascii=False)}).")
+    audit.print_usage()
+    if audit.invalid:
+        print(f"Skipped {audit.invalid:,} invalid JSONL rows", file=sys.stderr)
+    return True
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    source = parser.add_mutually_exclusive_group(required=True)
+    source = parser.add_mutually_exclusive_group()
     source.add_argument("--session", type=Path, metavar="FILE")
     source.add_argument("--dir", type=Path, metavar="DIR")
     parser.add_argument("--since-line", type=positive, help="first physical JSONL line, inclusive")
     parser.add_argument("--last", type=positive, help="number of newest JSONL files by modification time")
+    parser.add_argument("--follow-up", action="store_true", help="measure a fresh observation of a tracked deployment")
+    parser.add_argument("--deployment", type=Path, metavar="FILE", help="reviewed deployment receipt as JSON")
+    parser.add_argument("--observation", type=Path, metavar="FILE", help="closing task observation as JSON")
     args = parser.parse_args()
+    if args.follow_up:
+        if args.dir is not None or args.last is not None:
+            parser.error("--follow-up takes one session transcript")
+        if not measure_follow_up(args):
+            print("Follow-up pending.")
+        return
+    if args.deployment is not None or args.observation is not None:
+        parser.error("--deployment and --observation require --follow-up")
+    if args.session is None and args.dir is None:
+        parser.error("one of the arguments --session --dir is required")
     audit = Audit()
     try:
         if args.session:
