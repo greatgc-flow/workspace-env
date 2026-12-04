@@ -396,3 +396,7 @@ windows, Python 3.11 and the newest release.
    matching, and the guard also finds a share path whose backslashes are doubled (JSON text). The real-path comparisons, the rule that a conflict stops its entry and the cold-bootstrap
    order (clone, then strict load, then the separate-checkout check) stay. A real peer launch through the envsync hook
    is the lead's manual adoption check after migration, not a test.
+
+## Working-environment improvement loop
+
+[Design and test-first implementation plan for owner ledger row 89](design/improvement-loop.md).
