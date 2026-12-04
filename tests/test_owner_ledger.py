@@ -3,7 +3,7 @@ import re
 from pathlib import Path
 
 LEDGER = Path(__file__).resolve().parents[1] / "docs" / "owner-requests.md"
-STATUS = re.compile(r"(active|done|deferred|in progress|superseded by #\d+)( \(.+\))?")
+STATUS = re.compile(r"(active|done|deferred|in progress|superseded by #\d+)( \(.+?\))?(; relaxed by #\d+)?")
 
 
 def rows():
