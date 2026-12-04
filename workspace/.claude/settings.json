@@ -96,6 +96,11 @@
       "SendToProjectContext",
       "SendUserFile",
       "Workflow"
+    ],
+    "allow": [
+      "Bash(peerhub ask *)",
+      "Bash(peerhub diag *)",
+      "Bash(peerhub explain *)"
     ]
   }
 }
