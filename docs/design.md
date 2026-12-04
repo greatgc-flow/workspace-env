@@ -222,6 +222,9 @@ hook <event>`), and exit 0 on every failure (they report, they never block the s
 from `__file__` (or `--root`), never from the cwd. They act only in a lead session (see Peers); otherwise they exit
 before any git or file operation.
 
+The synced workspace settings template disables unused connector discovery, artifacts and reviewed built-in skills.
+`tests/test_workspace_policy.py` pins the inventory for #14 R6 and owner ledger row 93. The [PR checklist](design/improvement-loop.md#l01-pr-checklist) tracks the paired `/context` readings and required actions.
+
 | Event | Action | Cost |
 | --- | --- | --- |
 | SessionStart | fetch both repositories (10 s timeout; offline is fine), fast-forward each one that has no unpushed commits, then `sync`; print one line per applied, captured or conflicting entry; print nothing when clean | < 2 s |
@@ -284,6 +287,13 @@ Promote lessons using the workspace knowledge-placement table and delete superse
 Supply one English paste-ready handoff prompt only when another session must act differently.
 If cleanup needs verification, run `python .claude/hooks/session_hygiene.py` from the workspace root and check for your leftovers.
 
+For a tracked deployment, the session-close audit takes a reviewed JSON receipt with `revision` and `deployed_at`,
+and a local JSON observation with `revision`, `started_at`, `ended_at` and a text `outcome`. Use ISO 8601 timestamps
+with UTC offsets. Supply the closing task's transcript, using `--since-line` when the task started partway through
+that transcript. The revisions must match and the task must start after deployment.
+Keep the issue open while the audit reports pending. For a measured follow-up, use the recorded usage and outcome
+to decide whether to close the issue or analyze a regression. [Improvement-loop evidence rules](design/improvement-loop.md#measurement-and-cost).
+
 ## Private store
 
 Required for entries: `local.toml` sets `private_store` (path of the clone) and `private_remote` (its owner-approved
@@ -341,7 +351,8 @@ that matches `workspace/` in any case the runtime matcher treats as equal, an un
 the reviewer's child-only ignore rule); a junction into a public file; the guard without exemptions (prefix, comma,
 space, UNC, bare home inputs); pending public captures (both-changed, unrelated PostToolUse, overlapping entries);
 cold bootstrap with the nested store. CI: ubuntu and
-windows, Python 3.11 and the newest release.
+windows, Python 3.11 and the newest release. The CI pytest step explicitly collects both `tests` and
+`workspace/.claude/hooks`.
 
 ## Decisions after review r1
 
@@ -400,3 +411,11 @@ windows, Python 3.11 and the newest release.
 ## Working-environment improvement loop
 
 [Design and test-first implementation plan for owner ledger row 89](design/improvement-loop.md).
+
+Before closing #7 after a split, export the source and designated destination issues. Run the acceptance-transfer check for ledger rows 71 and 88.
+
+```sh
+python tools/check_issue_transfer.py --source issue-7.md --issue-14 issue-14.md --issue-19 issue-19.md
+```
+
+Supply a tracked pytest file with `--tests-14 FILE` or `--tests-19 FILE` when it covers a destination criterion by test name. Repeat the option for additional files. Close #7 only after the command succeeds and review confirms the transferred criteria.

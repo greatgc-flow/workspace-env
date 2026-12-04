@@ -4,7 +4,7 @@ Build one change, measure it, review the result, analyze one cause, improve it w
 
 ## What runs and when
 
-The entries below are proposed implementation requirements. The existing entry points are pytest and the generic guard in CI, the transcript audit helper, and the lead’s session-close procedure. The design index is the maintainer’s discovery path. Ordinary turns need no additional prompt, catalog entry, process or network read. Sources include `.github/workflows/ci.yml:3–23`, `workspace/.claude/skills/cross-check/scripts/audit.py:170–203`, `docs/design.md:278–285` and `workspace/AGENTS.md:12–26`.
+The entries below are proposed implementation requirements. The existing entry points are pytest and the generic guard in CI, the transcript audit helper, and the lead’s session-close procedure. The design index is the maintainer’s discovery path. Ordinary turns need no additional prompt, catalog entry, process or network read. Sources include `.github/workflows/ci.yml:3–23`, `workspace/.claude/skills/cross-check/scripts/audit.py` and `workspace/AGENTS.md:12–26`. [Session close](../design.md#session-close).
 
 | Stage | Trigger and input | Automatic check | Action owner and exit |
 | --- | --- | --- | --- |
@@ -31,9 +31,9 @@ Each slice has one failing assertion at one entry point. The test named in each 
 | --- | --- | --- |
 | 1 · L01 | `tests/test_workspace_policy.py::test_workspace_template_disables_unused_inventory`. Assert the template’s projection onto the pinned connector and unused-skill keys equals the approved fixture. | Set the mismatching keys in `workspace/.claude/settings.json`. Put the pinned list and expected values in the test. Complete the PR measurement below. #14 R6, ledger row 93. |
 | 2 · L03 | `tests/test_issue_transfer.py::test_missing_acceptance_id_blocks_close`. Drop one required ID from its destination fixture and assert the pre-close command exits nonzero. | Add `tools/check_issue_transfer.py` with the exact-ID coverage rule below. Run on demand when consolidating an issue. #7 Acceptance, ledger rows 71 and 88. |
-| 3 · L04 | `tests/test_ci_collection.py::test_ci_collects_hidden_hook_tests`. Assert the active pytest step’s argument list includes `workspace/.claude/hooks`. | Change that step in `.github/workflows/ci.yml` to `python -m pytest -q tests workspace/.claude/hooks`. Source: `.github/workflows/ci.yml:20–23`. |
-| 4 · L05 | `workspace/.claude/hooks/test_context_budget.py::test_stop_message_and_cooldown`. Replace line 73’s `assert run_hook(assistant(220_000)) is None` with `assert "stop budget (220,000 tokens)" in run_hook(assistant(220_000))` after the 219,999 warning. | In `workspace/.claude/hooks/context_budget.py` let a first stop-band crossing bypass the growth cooldown in the existing transaction. Move the later repeat input at line 77 to 240,000, exactly 20,000 after the new stop. #11, `context_budget.py:40–72`. |
-| 5 · L06 | `tests/test_followup_audit.py::test_predeployment_observation_keeps_followup_open`. Supply an observation for the deployed revision that began before deployment. Assert the close audit reports the follow-up pending. | Add a narrow `--follow-up` mode to `workspace/.claude/skills/cross-check/scripts/audit.py`. Compare the supplied observation with the deployment receipt. Invoke it for a tracked trial from `workspace/.claude/skills/session-close/SKILL.md`. #8 Done-when, ledger row 89. |
+| 3 · L04 (implemented) | `tests/test_ci_collection.py::test_ci_collects_hidden_hook_tests`. Assert the active pytest step’s argument list includes `workspace/.claude/hooks`. | Change that step in `.github/workflows/ci.yml` to `python -m pytest -q tests workspace/.claude/hooks`. Source: `.github/workflows/ci.yml:20–23`. |
+| 4 · L05 (implemented) | `workspace/.claude/hooks/test_context_budget.py::test_stop_message_and_cooldown`. Replace line 73’s `assert run_hook(assistant(220_000)) is None` with `assert "stop budget (220,000 tokens)" in run_hook(assistant(220_000))` after the 219,999 warning. | In `workspace/.claude/hooks/context_budget.py` let a first stop-band crossing bypass the growth cooldown in the existing transaction. Move the later repeat input at line 77 to 240,000, exactly 20,000 after the new stop. #11, `context_budget.py:40–72`. |
+| 5 · L06 (implemented) | `tests/test_followup_audit.py::test_predeployment_observation_keeps_followup_open`. Supply an observation for the deployed revision that began before deployment. Assert the close audit reports the follow-up pending. | Add a narrow `--follow-up` mode to `workspace/.claude/skills/cross-check/scripts/audit.py`. Compare the supplied observation with the deployment receipt. Invoke it for a tracked trial from `workspace/.claude/skills/session-close/SKILL.md`. #8 Done-when, ledger row 89. |
 | Later · L02 | `tests/test_followup_audit.py::test_incomparable_context_pair_is_inconclusive`. Change only the client version between two fixture readings. Assert the comparison is inconclusive. | Add optional pair comparison to the existing audit helper only after a second PR needs the same manual comparison. #11 Acceptance. |
 
 **L01 fixture.** Pin expected values independently of the candidate file. Read the real workspace template as the test input. The expected fixture requires `disableClaudeAiConnectors=true`, `enableArtifact=false` and `off` for every reviewed unused built-in. Pin the following initial inventory as literal identifiers in the test fixture. Preserve explicit access to `code-review` and `update-config`, which have recorded invocations. If a required-action probe identifies an indirect dependency, correct its classification in the same reviewed PR. A missing key fails the same equality assertion. Sources: `workspace/.claude/settings.json:48–86`, #14 R6, #18 Environment and Applied now.
@@ -46,9 +46,17 @@ Each slice has one failing assertion at one entry point. The test named in each 
 
 The fixture groups are proposed classifications using the workspace template and reported usage. Checking the identifiers literally also detects a removed override (`workspace/.claude/settings.json:52–86`, #14 R6, #18 Environment).
 
-**L01 PR measurement, required in this slice.** Before editing, launch the baseline and record `/context`. Apply the candidate, restart under the same conditions, repeat the same actions and record `/context` again. Put the before, after and delta for each category in the PR, alongside the candidate revision and required-action outcomes. Confirm unused connector instructions have disappeared and required routes still work. If managed settings hide the effect, record the override and leave R6 open. L01 can be accepted independently of L02. Sources: ledger row 93, #8 Prevention 1, #11 Acceptance, #18 Still open.
+**L01 status.** The template policy and its regression test are implemented. PR measurement remains open for #14 R6 and ledger row 93.
 
-**L06 input.** The lead supplies the reviewed deployment revision and time from the PR, the observed revision, task interval and outcome from the closing session, and the existing transcript input. Missing or mismatched evidence is pending. A valid fresh observation returns the measurement for the lead’s decision. Keep the deployment receipt in the existing issue and the private task evidence local. Re-running the read-only comparison on the same pair has no side effect. Sources: #8 Done-when, `docs/design.md:278–285`.
+### L01 PR checklist
+
+- [ ] Launch the pre-change revision in a clean workspace and record `/context` and required-action outcomes.
+- [ ] Sync the candidate template, restart under the same conditions, and repeat `/context` and the required actions. Confirm unused connector instructions are gone and required routes work.
+- [ ] Record the candidate revision, client version, scope, before, after and delta for each category, and required-action outcomes in the PR. If managed settings hide the effect, record the override and leave R6 open.
+
+### L06 input
+
+The lead supplies the reviewed deployment revision and time from the PR, the observed revision, task interval and outcome from the closing session, and the existing transcript input. Missing or mismatched evidence leaves the follow-up pending. A fresh observation with recorded usage returns the measurement for the lead’s decision. Keep the deployment receipt in the existing issue and the private task evidence local. The comparison is read-only. See #8 Done-when and the [session-close procedure](../design.md#session-close).
 
 ## Issue ownership and the closure check
 
@@ -78,6 +86,8 @@ All eight issue bodies and comments were available for this revision. Citations 
 **Pre-close rule.** Read a fresh source export and its designated destination issues. Compare each source ID to exact tokens in the designated destination’s acceptance section or a tracked pytest function name. For example, `test_I7_A3_command_rate` covers `I7_A3`; `I7_A30` does not. A destination must carry the criterion with the ID. The reviewer checks its meaning. The script reports missing IDs and exits nonzero.
 
 An unreadable source, an empty inventory, or an unlabelled new source criterion blocks closure. Treat the pinned inventory as a floor and include every additional source ID. The lead uses the command’s successful exit as the prerequisite for closing the source, including split sources. Its inputs are explicit, so testing needs neither GitHub nor the private export directory. Sources: #7 Acceptance, `docs/owner-requests.md:82,99`.
+
+**L03 status.** The pre-close command and regression test are implemented. Add the IDs to fresh exports and run the command before closing #7. Record qualifying criteria in the designated acceptance sections, including an acceptance entry under #14 for R6. For a new source ID, include `destination #14` or `destination #19` in its source list item.
 
 ## Applied defaults, owner may override
 
