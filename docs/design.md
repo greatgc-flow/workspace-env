@@ -273,7 +273,7 @@ If a Git Bash heredoc halves doubled backslashes, use the file editor or constru
 
 ## Session close
 
-The lead runs `python workspace-env/tools/envsync.py sync` from the workspace root and then pushes with envsync.
+The lead runs one envsync capture cycle from the workspace root (`hook stop` with the workspace as `cwd`), which commits and pushes live changes; repository-side changes reach the live files at the next SessionStart sync.
 The [session-close skill](../workspace/.claude/skills/session-close/SKILL.md) has the commands and cleanup steps.
 
 ## Private store
