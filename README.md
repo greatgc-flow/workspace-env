@@ -33,11 +33,11 @@ python tools/envsync.py capture [ID...]   # live -> template only    (--force: l
 python tools/envsync.py apply [ID...]     # template -> live only    (--force: repo wins)
 ```
 
-Claude Code hooks (`SessionStart`, `PostToolUse`, `Stop`) run `tools/envsync.py hook <event>`: they fetch, fast-forward,
-reconcile, commit only the intended paths through an isolated index, guard the commit and push in a detached process.
-They act only in the lead's interactive session whose working directory is the workspace root. A conflict (both sides
-changed) is never merged: both versions are written to `.envsync/conflicts/<entry>/` and the resolve commands are
-printed. The tools find their repository from their own location (or `--root`), never from the working directory.
+The Claude Code `SessionStart` hook fetches, fast-forwards, reconciles, commits only the intended paths through an
+isolated index, guards the commit and pushes in a detached process. It runs only in the lead's interactive session
+at the workspace root. The lead also runs sync and push at [session close](docs/design.md#session-close).
+When both sides change, envsync writes both versions to `.envsync/conflicts/<entry>/` and prints the resolve
+commands. The tools find their repository from their own location or `--root`.
 
 ## Reuse in another workspace
 

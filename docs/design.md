@@ -182,8 +182,8 @@ is reported, not touched.
 Live writes: render, then validate the result (JSON or TOML parses when the file has that extension), write a
 temporary file beside the target, re-read the live file and compare it with the hash the decision was made on (changed
 = restart the reconciliation for that member, at most twice, then report), back up exactly those bytes to
-`.envsync/backups/<UTC stamp>/<entry>/`, and replace atomically (`os.replace`). The newest 20 stamps are kept. Live writes happen only in
-the SessionStart cycle (PostToolUse and Stop only capture), when the repository side changed. A CLI that writes its file
+`.envsync/backups/<UTC stamp>/<entry>/`, and replace atomically (`os.replace`). The newest 20 stamps are kept. Sync at
+SessionStart or session close may update a live file when the repository side changed. A CLI that writes its file
 between the re-read and the replace can still lose that write: no OS-level lock excludes another program, so this is a
 residual risk (see Decisions).
 
@@ -215,22 +215,15 @@ equal the `private_remote` in `local.toml`, differ from the public remote, and `
 push destination must say PRIVATE, checked on every push (no cache; the push runs detached, so the call costs no session
 time); otherwise nothing is pushed and the next SessionStart reports it.
 
-## Hooks (Claude Code, the workspace root's `.claude/settings.json`, template `workspace/.claude/settings.json`)
+## Hooks (Claude Code)
 
-All hook commands use `$CLAUDE_PROJECT_DIR`, never an absolute path (`python "$CLAUDE_PROJECT_DIR/workspace-env/tools/envsync.py"
-hook <event>`), and exit 0 on every failure (they report, they never block the session). envsync finds its repository
-from `__file__` (or `--root`), never from the cwd. They act only in a lead session (see Peers); otherwise they exit
-before any git or file operation.
+The workspace's `.claude/settings.json` template registers envsync at SessionStart only
+(`python "$CLAUDE_PROJECT_DIR/workspace-env/tools/envsync.py" hook session-start`). The hook runs the cycle
+below in lead sessions, reports changes or failures, and exits 0. Envsync finds its repository from
+`__file__` or `--root`. The lead runs sync and push again at [session close](#session-close).
 
 The synced workspace template opts out of Claude.ai connectors and sets an empty MCP allowlist. The workspace policy
-test pins model-visible skills and preserves the owner's built-in slash commands for #14 R6 and ledger row 93.
-The PR checklist tracks the effective MCP inventory, paired `/context` readings and required actions. [L01 policy and checklist](design/improvement-loop.md#l01-policy).
-
-| Event | Action | Cost |
-| --- | --- | --- |
-| SessionStart | fetch both repositories (10 s timeout; offline is fine), fast-forward each one that has no unpushed commits, then `sync`; print one line per applied, captured or conflicting entry; print nothing when clean | < 2 s |
-| PostToolUse `Write\|Edit\|MultiEdit` | read `tool_input.file_path` from stdin; a file maps to an entry by its live path (a public entry's file, a private file entry, or a member of a private directory entry), else to `public_auto` by its repository path, else it is a miss (exit at once); a hit runs the same cycle as Stop for that entry or file only | ~0.1 s on a miss |
-| Stop | the cycle below for every entry and `public_auto` path | < 2 s plus background push |
+test pins model-visible skills and preserves the owner's built-in slash commands for #14 R6.
 
 The public repository's cycle also reconciles the public entries (capture of a live rule file writes its template under
 `workspace/`, committed like a `public_auto` file: straight to `main`; owner rule 2026-12-02, synced config and rule
@@ -258,8 +251,7 @@ Commits: one per cycle and repository, message `envsync: <event> <entry ids>`, a
 user. Framework code (`tools/`, `tests/`, `docs/`, CI) goes through a branch and a pull request as usual.
 
 Concurrency: an OS-held lock (`msvcrt.locking` / `fcntl.flock` on `.envsync/lock`), held for the whole cycle and released
-by the OS when the process ends, so a slow cycle never loses it to a timeout. PostToolUse skips when locked (Stop
-catches up); SessionStart and Stop wait up to 10 s, then skip and report.
+by the OS when the process ends. SessionStart waits up to 10 s for the lock, then skips and reports.
 
 ## Peers
 
@@ -281,19 +273,8 @@ If a Git Bash heredoc halves doubled backslashes, use the file editor or constru
 
 ## Session close
 
-Keep each touched repo's `NOW.md` current and under 30 lines. Persist remaining work in its repo or issue.
-Remove your worktrees and merged branches (local and remote). Leave other sessions' checkouts alone.
-Remove only your own scratch in `_inbox/tmp/` using literal paths. Keep owner files in `_inbox/`.
-Promote lessons using the workspace knowledge-placement table and delete superseded copies.
-Supply one English paste-ready handoff prompt only when another session must act differently.
-If cleanup needs verification, run `python .claude/hooks/session_hygiene.py` from the workspace root and check for your leftovers.
-
-For a tracked deployment, the session-close audit takes a reviewed JSON receipt with `revision` and `deployed_at`,
-and a local JSON observation with `revision`, `started_at`, `ended_at` and a text `outcome`. Use ISO 8601 timestamps
-with UTC offsets. Supply the closing task's transcript, using `--since-line` when the task started partway through
-that transcript. The revisions must match and the task must start after deployment.
-Keep the issue open while the audit reports pending. For a measured follow-up, use the recorded usage and outcome
-to decide whether to close the issue or analyze a regression. [Improvement-loop evidence rules](design/improvement-loop.md#measurement-and-cost).
+The lead runs one envsync capture cycle from the workspace root (`hook stop` with the workspace as `cwd`), which commits and pushes live changes; repository-side changes reach the live files at the next SessionStart sync.
+The [session-close skill](../workspace/.claude/skills/session-close/SKILL.md) has the commands and cleanup steps.
 
 ## Private store
 
@@ -357,8 +338,8 @@ windows, Python 3.11 and the newest release. The CI pytest step explicitly colle
 
 ## Decisions after review r1
 
-1. Immediate commit and detached push per qualifying edit, as the owner chose; a remote advance is reconciled, never
-   rebased.
+1. SessionStart creates guarded commits and pushes them in a detached process. A remote advance is reconciled
+   without rebasing.
 2. CLI counter churn (codex `[tui]`) is accepted as commits for now; it keeps byte-exact restore and measures the
    noise before any ignore mechanism is built.
 3. Member-level reconciliation only; no key-level merge.
@@ -375,10 +356,10 @@ windows, Python 3.11 and the newest release. The CI pytest step explicitly colle
    milliseconds between the hash check and `git add`; a remote whose fetch URL is a private fork of the public push
    URL; a hand-written ignore file that unignores single members inside a synced live directory. Each needs a rare
    manual setup or a sub-second race; the lead's review of `git status` covers them.
-7. Residual risk accepted: the lead can still type an unknown private name into a public rule file, and the hook
-   publishes it at once. Mitigations: the rule files forbid it, the known names are `[private]` values the guard
+7. Residual risk accepted: the lead can still type an unknown private name into a public rule file, and the
+   SessionStart hook can publish it. Mitigations: the rule files forbid it, the known names are `[private]` values the guard
    blocks, and every out-of-tree file with free prose is in the private store.
-8. Layout (owner, 2026-12-02, `docs/owner-requests.md` row 14): the repository is no longer the workspace root. The
+8. Layout (owner, 2026-12-02, [archived request 14](owner-requests-archive.md)): the repository is no longer the workspace root. The
    workspace root is a plain folder, this repository a clone at `<workspace>/workspace-env/` (manifest `workspace`),
    the private store a nested ignored clone inside it. The root rule files are public entries (`store = "public"`,
    templates under `workspace/`) instead of `public_auto` paths, so they are rendered from templates and guarded like any
@@ -408,15 +389,3 @@ windows, Python 3.11 and the newest release. The CI pytest step explicitly colle
    matching, and the guard also finds a share path whose backslashes are doubled (JSON text). The real-path comparisons, the rule that a conflict stops its entry and the cold-bootstrap
    order (clone, then strict load, then the separate-checkout check) stay. A real peer launch through the envsync hook
    is the lead's manual adoption check after migration, not a test.
-
-## Working-environment improvement loop
-
-[Design and test-first implementation plan for owner ledger row 89](design/improvement-loop.md).
-
-Before closing #7 after a split, export the source and designated destination issues. Run the acceptance-transfer check for ledger rows 71 and 88.
-
-```sh
-python tools/check_issue_transfer.py --source issue-7.md --issue-14 issue-14.md --issue-19 issue-19.md
-```
-
-Supply a tracked pytest file with `--tests-14 FILE` or `--tests-19 FILE` when it covers a destination criterion by test name. Repeat the option for additional files. Close #7 only after the command succeeds and review confirms the transferred criteria.

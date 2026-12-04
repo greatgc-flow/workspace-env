@@ -1,14 +1,12 @@
 ---
 name: session-close
-description: Close or hand off a lead session, or clear owned leftovers reported by the hygiene hook.
+description: Close a lead session.
 ---
 
-Follow [session close](../../../workspace-env/docs/design.md#session-close) and the workspace knowledge-placement table.
+From the workspace root, commit and push synced files with one envsync cycle (the same cycle the removed Stop hook ran):
+`python -c "import json,os; print(json.dumps({'cwd': os.getcwd()}))" | python workspace-env/tools/envsync.py hook stop`.
 
-For a tracked deployment, run the follow-up audit once at task close with the reviewed receipt, local observation and task transcript.
+Remove your own merged worktrees with `git worktree remove`. Use `git branch -D` only for your local branches
+marked `[gone]` in `git branch -vv` whose pull request is merged (`gh pr list --state merged --head <branch>`); otherwise report them.
 
-```sh
-python .claude/skills/cross-check/scripts/audit.py --follow-up --deployment DEPLOYMENT.json --observation OBSERVATION.json --session SESSION.jsonl
-```
-
-Keep the tracking issue open while the follow-up is pending.
+Report only what needs an owner decision.
