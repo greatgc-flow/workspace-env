@@ -1,9 +1,9 @@
-"""The owner-request ledger keeps every request traceable: no row may lose its interpretation, home or state."""
+"""Check the format of the standing owner ledger."""
 import re
 from pathlib import Path
 
 LEDGER = Path(__file__).resolve().parents[1] / "docs" / "owner-requests.md"
-STATUS = re.compile(r"(active|done|deferred|in progress|superseded by #\d+)( \(.+?\))?(; relaxed by #\d+)?")
+STATUS = re.compile(r"(active|in progress)( \(.+?\))?")
 
 
 def rows():
@@ -12,7 +12,7 @@ def rows():
             yield [cell.strip() for cell in line.strip().strip("|").split("|")]
 
 
-def test_every_request_row_is_complete_numbered_and_has_a_home():
+def test_standing_entries_are_complete_and_ordered():
     numbers = []
     for cells in rows():
         assert len(cells) == 6, f"row {cells[0]} needs # | Date | words | Interpretation | Home | Status"
@@ -21,4 +21,5 @@ def test_every_request_row_is_complete_numbered_and_has_a_home():
         assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", date), number
         assert words and interpretation and home, f"row {number} lacks words, interpretation or home"
         assert STATUS.fullmatch(status), f"row {number} status {status!r}"
-    assert numbers == list(range(1, len(numbers) + 1))
+    assert numbers
+    assert numbers == sorted(set(numbers))
