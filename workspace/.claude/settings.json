@@ -76,8 +76,30 @@
     "security-review": "user-invocable-only",
     "statusline-setup": "user-invocable-only",
     "fewer-permission-prompts": "user-invocable-only",
-    "workflow-authoring": "name-only",
+    "workflow-authoring": "off",
     "ship-local": "user-invocable-only",
-    "steward": "user-invocable-only"
+    "steward": "user-invocable-only",
+    "code-review": "user-invocable-only",
+    "simplify": "user-invocable-only",
+    "update-config": "user-invocable-only",
+    "claude-api": "off"
+  },
+  "permissions": {
+    "deny": [
+      "DesignSync",
+      "EnterWorktree",
+      "ExitWorktree",
+      "FetchInboxMessage",
+      "McpTaskCheck",
+      "NotebookEdit",
+      "PushNotification",
+      "RemoteTrigger",
+      "ReportFindings",
+      "SendFeedback",
+      "SendToProject",
+      "SendToProjectContext",
+      "SendUserFile",
+      "Workflow"
+    ]
   }
 }
