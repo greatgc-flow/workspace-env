@@ -32,7 +32,7 @@ def test_the_manifest_loads_and_every_entry_resolves_its_variables():
                    "rules-context-budget-hook", "rules-block-monitor-hook", "rules-context-budget-test", "skill-cross-check-chain-py",
                    "skill-cross-check-ask-sh", "skill-cross-check-audit-py", "skill-cross-check-chain-sh",
                    "skill-cross-check-collect-py", "skill-cross-check", "skill-refresh-model-profiles", "skill-release-peerhub", "skill-session-close"]
-    assert manifest["workspace"] == ".." and manifest["public_auto"] == ["docs/owner-requests.md"]
+    assert manifest["workspace"] == ".." and manifest["public_auto"] == []
     assert manifest["env_vars"] == ["HOME", "CLAUDE_CONFIG_DIR", "CODEX_HOME"]
     assert [r["path"] for r in manifest["repos"]] == ["peerhub", "VerySimpleGuide", "review-bench-private"]
     assert "allow" not in manifest
