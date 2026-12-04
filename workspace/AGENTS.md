@@ -25,3 +25,12 @@ Clone repos under this workspace and read them locally. Start with repo `NOW.md`
 | Otherwise unrecordable preference rationale | Lead memory |
 
 File an issue, fix with a test. Rules expire unless a test, hook or CI check carries them; prefer deleting a rule to adding one.
+
+## Files and documents
+
+- Update the file that already serves a purpose; one canonical document per topic. No copies named FINAL, v2, backup
+  or by session or date; keep intentional release snapshots.
+- Reuse the existing handoff entry point (status, references, blockers, next actions). Temporary outputs stay in the
+  task workspace; at completion keep only outputs with an ongoing purpose.
+- One active writer per shared file; reviewers reply through the existing channel. Before moving or removing files,
+  check uncommitted changes, untracked data, references and active work.
