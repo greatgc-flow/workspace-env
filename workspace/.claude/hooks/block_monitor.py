@@ -5,8 +5,9 @@ import json
 import re
 import sys
 
-# Command position only (line start or after ; & | ( or $( ), so prose and quoted text that mention it pass.
-PATTERN = re.compile(r"(?:^|[;&|(])\s*(?:\S*[/\\])?peerhub(?:\.exe)?\s+monitor\b", re.MULTILINE)
+# Command position only (line start or after ; & | ( or $( ), so prose and quoted text that mention it pass;
+# `monitor abandon` (a non-screen cleanup command) is allowed.
+PATTERN = re.compile(r"(?:^|[;&|(])\s*(?:\S*[/\\])?peerhub(?:\.exe)?\s+monitor\b(?!\s+abandon\b)", re.MULTILINE)
 
 
 def main() -> None:
