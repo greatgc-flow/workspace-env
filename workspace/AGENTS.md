@@ -26,11 +26,22 @@ Clone repos under this workspace and read them locally. Start with repo `NOW.md`
 
 File an issue, fix with a test. Rules expire unless a test, hook or CI check carries them; prefer deleting a rule to adding one.
 
-## Files and documents
+## File & Document Discipline
+Common always; Coding/Legal when relevant.
 
-- Update the file that already serves a purpose; one canonical document per topic. No copies named FINAL, v2, backup
-  or by session or date; keep intentional release snapshots.
-- Reuse the existing handoff entry point (status, references, blockers, next actions). Temporary outputs stay in the
-  task workspace; at completion keep only outputs with an ongoing purpose.
-- One active writer per shared file; reviewers reply through the existing channel. Before moving or removing files,
-  check uncommitted changes, untracked data, references and active work.
+### Common
+- Obey existing instructions and applicable format/validation/retention/security/permission rules. Reuse scoped approvals; never expand deletion/external transfer/sharing authority.
+- Inspect relevant material proportionately; reuse suitable editable files, identify canonical sources per purpose/context, and fit needed outputs to existing structure. Avoid duplicate plans/reviews/summaries/handoffs; agent/session/date/version/name changes alone justify neither duplication nor disposal.
+- Preserve protected originals/fixed records, required history, unique content requiring retention, and provenance; modify protected material through linked working/derived copies.
+- One writer per file in the same working copy; isolate parallel edits and coordinate integration. Review through existing channels unless a report is required; reuse sufficient instructions/records instead of adding policy/status files.
+- Handoffs only when needed: goals/decisions/status/references/blockers/next actions/constraints. If chat length threatens continuity, consolidate at a safe stopping point in existing records or chat; provide one copyable new-session prompt line with relevant known project/path/branch, accessible saved references or self-contained essentials, actual saved/pending state, next action, and constraints.
+- Keep temporaries in designated locations; retain outputs with ongoing use. Remove only confirmed unnecessary temporaries under applicable rules; retain/flag uncertain items and continue independent safe work.
+- Before moves/deletions, check unsaved/unapplied/unsynced work, unmanaged data, references/path dependencies, active tasks, and retention; verify affected results.
+
+### Coding
+- Allow needed source/tests/migrations/fixtures/lockfiles/configuration/tool entry points, branches/worktrees, supported versions/locales, and artifacts. Preserve release snapshots; live code/docs remain editable.
+- Maintain generated outputs via sources/generators when applicable; check uncommitted/untracked/ignored Git data. Generation or Git status alone never justifies disposal.
+
+### Legal
+- Preserve evidence originals and fixed received/submitted/signed/approved records. Distinguish working/redacted/submitted/converted copies; retain source links/identifiers.
+- Allow separate documents required by purpose/recipient/procedural stage/format/retention.
