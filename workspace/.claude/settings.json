@@ -102,5 +102,9 @@
       "Bash(peerhub diag *)",
       "Bash(peerhub explain *)"
     ]
+  },
+  "env": {
+    "LEAD_CONTEXT_WARN": "150000",
+    "LEAD_CONTEXT_STOP": "180000"
   }
 }

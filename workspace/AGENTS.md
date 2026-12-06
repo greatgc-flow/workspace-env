@@ -7,7 +7,7 @@ Clone repos under this workspace and read them locally. Start with repo `NOW.md`
 - Work inside the assigned workspace. Only the lead makes Git writes.
 - Report permission or classifier denials once and never work around them. Use literal paths with `rm -rf`, never globs or `$(...)`.
 - For quota, use `peerhub diag --plan`; `peerhub monitor` is a human screen and a hook blocks it.
-- Keep tool output small: `pytest -q --tb=line` piped to `tail`, `git -C <repo>` instead of `cd`, `grep -n` before narrow reads.
+- Keep tool output small: `pytest -q --tb=line` piped to `tail`, `git -C <repo>` instead of `cd`, `grep -n` before narrow reads, `gh` reads with `2>/dev/null` (stderr carries wait hints).
 - For shared test tools, see [workspace setup](workspace-env/docs/design.md#shared-workspace-tools).
 
 ## Where knowledge lives
