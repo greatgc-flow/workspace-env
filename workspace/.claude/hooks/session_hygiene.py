@@ -5,6 +5,7 @@ The close procedure itself lives in the workspace skill `session-close`.
 """
 from __future__ import annotations
 
+import re
 import subprocess
 from pathlib import Path
 
@@ -20,6 +21,63 @@ def git(repo: Path, *args: str) -> list[str]:
     except (OSError, subprocess.SubprocessError):
         return []
     return [line for line in out.stdout.splitlines() if line.strip()]
+
+
+def _parse_version(text: str) -> tuple[int, ...] | None:
+    if not re.fullmatch(r"\d+(?:\.\d+)*", text):
+        return None
+    return tuple(int(part) for part in text.split("."))
+
+
+def _installed_peerhub_version() -> tuple[str, tuple[int, ...]] | None:
+    try:
+        out = subprocess.run(["peerhub", "--version"], capture_output=True, text=True, timeout=3, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if out.returncode != 0:
+        return None
+    m = re.search(r"\b(\d+(?:\.\d+)+)\b", f"{out.stdout}\n{out.stderr}")
+    if not m:
+        return None
+    ver_str = m.group(1)
+    parsed = _parse_version(ver_str)
+    return (ver_str, parsed) if parsed is not None else None
+
+
+def _latest_peerhub_tag(repo: Path) -> tuple[str, tuple[int, ...]] | None:
+    if not (repo / ".git").exists():
+        return None
+    candidates: list[tuple[tuple[int, ...], str]] = []
+    for tag in git(repo, "tag", "--list", "v*"):
+        raw = tag.strip()
+        if not raw.startswith("v"):
+            continue
+        ver_str = raw[1:]
+        parsed = _parse_version(ver_str)
+        if parsed is not None:
+            candidates.append((parsed, ver_str))
+    if not candidates:
+        return None
+    width = max(len(p) for p, _ in candidates)
+    best_parsed, best_str = max(candidates, key=lambda item: item[0] + (0,) * (width - len(item[0])))
+    return best_str, best_parsed
+
+
+def check_peerhub_version(workspace: Path = WORKSPACE) -> str | None:
+    """Return a hygiene note if installed peerhub lags the latest local release tag."""
+    installed = _installed_peerhub_version()
+    latest = _latest_peerhub_tag(workspace / "peerhub")
+    if installed is None or latest is None:
+        return None
+    inst_str, inst_ver = installed
+    lat_str, lat_ver = latest
+    width = max(len(inst_ver), len(lat_ver))
+    if inst_ver + (0,) * (width - len(inst_ver)) < lat_ver + (0,) * (width - len(lat_ver)):
+        return (
+            f"peerhub installed {inst_str} < released {lat_str}: "
+            f"upgrade when no asks run (peerhub diag running), then python -m pip install -U peerhub=={lat_str}"
+        )
+    return None
 
 
 def main() -> None:
@@ -50,6 +108,9 @@ def main() -> None:
         due = [f"#{c[1].strip()} {c[3].strip()[:90]}" for c in rows if len(c) > 6 and c[6].strip() == "deferred"]
         if due:
             notes.append("owner reminders (ledger rows `deferred`; ask the owner whether their condition is met): " + "; ".join(due))
+    drift = check_peerhub_version(WORKSPACE)
+    if drift:
+        notes.append(drift)
     if notes:
         print("Workspace hygiene (SessionStart hook; leftovers from an earlier session, which may still be running):")
         for note in notes:

@@ -82,6 +82,11 @@ store = "public"
 live = "${WORKSPACE}/.claude/hooks/test_context_budget.py"
 
 [[entry]]
+id = "rules-handoff-inject-test"
+store = "public"
+live = "${WORKSPACE}/.claude/hooks/test_handoff_inject.py"
+
+[[entry]]
 id = "skill-cross-check-chain-py"
 store = "public"
 live = "${WORKSPACE}/.claude/skills/cross-check/scripts/_chain.py"
