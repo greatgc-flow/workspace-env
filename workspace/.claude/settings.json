@@ -14,6 +14,16 @@
             "timeout": 30
           }
         ]
+      },
+      {
+        "matcher": "clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/context_budget.py\" handoff",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "PreToolUse": [

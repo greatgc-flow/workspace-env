@@ -1,4 +1,4 @@
-"""Report the lead's context budget from a bounded transcript tail."""
+"""Report the lead's context budget on Stop and inject the handoff on clear."""
 from __future__ import annotations
 
 import json
@@ -6,9 +6,15 @@ import os
 import sqlite3
 import sys
 from contextlib import closing
+from hashlib import sha256
 from pathlib import Path
+from time import time
 
 STATE_DIR = Path(__file__).resolve().parents[2] / "_inbox" / "tmp" / ".context_budget"
+HANDOFF_PATH = STATE_DIR.parent / "lanes" / "handoff.md"
+HANDOFF_MAX_AGE = 12 * 60 * 60
+HANDOFF_MAX_BYTES = 2 * 1024
+HANDOFF_TRUNCATED = b"\n[Handoff truncated]\n"
 TAIL_BYTES = 2 * 1024 * 1024
 REMINDER_GROWTH = 20_000
 TOKEN_FIELDS = ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
@@ -53,14 +59,38 @@ def record_reminder(session_id: str, tokens: int, stop: int) -> bool:
         return update.rowcount == 1
 
 
+def inject_handoff() -> None:
+    try:
+        with HANDOFF_PATH.open("rb") as handoff:
+            if time() - os.fstat(handoff.fileno()).st_mtime > HANDOFF_MAX_AGE:
+                return
+            preview = handoff.read(HANDOFF_MAX_BYTES + 1)
+            digest = sha256(preview)
+            while chunk := handoff.read(64 * 1024):
+                digest.update(chunk)
+
+        consumed = HANDOFF_PATH.parent / ".handoff_consumed"
+        consumed.mkdir(exist_ok=True)
+        # Claim this content hash before writing so concurrent clears only inject it once.
+        (consumed / digest.hexdigest()).touch(mode=0o600, exist_ok=False)
+    except OSError:
+        return
+
+    marker = b""
+    if len(preview) > HANDOFF_MAX_BYTES:
+        marker = HANDOFF_TRUNCATED
+        preview = preview[:HANDOFF_MAX_BYTES - len(marker)]
+    sys.stdout.buffer.write(preview.decode("utf-8", errors="ignore").encode("utf-8") + marker)
+
+
 def main() -> None:
     try:
         hook_input = json.load(sys.stdin)
         session_id = hook_input["session_id"]
         if not isinstance(session_id, str) or not session_id:
             return
-        warn = int(os.environ.get("LEAD_CONTEXT_WARN", "100000"))
-        stop = int(os.environ.get("LEAD_CONTEXT_STOP", "130000"))
+        warn = int(os.environ.get("LEAD_CONTEXT_WARN", "150000"))
+        stop = int(os.environ.get("LEAD_CONTEXT_STOP", "180000"))
         tokens = context_tokens(Path(hook_input["transcript_path"]))
         if tokens is None or tokens < min(warn, stop) or not record_reminder(session_id, tokens, stop):
             return
@@ -78,4 +108,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["handoff"]:
+        inject_handoff()
+    else:
+        main()
