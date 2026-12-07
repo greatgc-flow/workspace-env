@@ -55,26 +55,33 @@ def run_hook(monkeypatch, capsys):
 
 
 def test_below_warn_uses_latest_assistant_usage(run_hook):
-    assert run_hook(assistant(130_000) + assistant(99_999)) is None
+    assert run_hook(assistant(180_000) + assistant(149_999)) is None
 
 
 def test_warn_cooldown_is_per_session(run_hook):
-    message = run_hook(assistant(100_000) + b'{"type":"user"}\n')
-    assert "warning budget (100,000 tokens)" in message
+    message = run_hook(assistant(150_000) + b'{"type":"user"}\n')
+    assert "warning budget (150,000 tokens)" in message
     assert "write your handoff and ask the owner to run /clear" in message
-    assert run_hook(assistant(100_000)) is None
-    assert run_hook(assistant(119_999)) is None
-    assert "120,000 tokens" in run_hook(assistant(120_000))
-    assert run_hook(assistant(100_000), session_id="another-session") == message
+    assert run_hook(assistant(150_000)) is None
+    assert run_hook(assistant(169_999)) is None
+    assert "170,000 tokens" in run_hook(assistant(170_000))
+    assert run_hook(assistant(150_000), session_id="another-session") == message
 
 
 def test_stop_message_and_cooldown(run_hook):
-    assert "warning budget" in run_hook(assistant(129_999))
-    assert "stop budget (130,000 tokens)" in run_hook(assistant(130_000))
-    message = run_hook(assistant(130_000), session_id="at-stop")
-    assert "stop budget (130,000 tokens)" in message
+    assert "warning budget" in run_hook(assistant(179_999))
+    assert "stop budget (180,000 tokens)" in run_hook(assistant(180_000))
+    message = run_hook(assistant(180_000), session_id="at-stop")
+    assert "stop budget (180,000 tokens)" in message
     assert "write your handoff and ask the owner to run /clear" in message
-    assert "stop budget" in run_hook(assistant(150_000))
+    assert "stop budget" in run_hook(assistant(200_000))
+
+
+def test_fallbacks_match_150k_180k(run_hook):
+    assert run_hook(assistant(149_999)) is None
+    assert "warning budget (150,000 tokens)" in run_hook(assistant(150_000))
+    assert "warning budget (179,999 tokens)" in run_hook(assistant(179_999))
+    assert "stop budget (180,000 tokens)" in run_hook(assistant(180_000))
 
 
 def test_custom_thresholds(run_hook, monkeypatch):
