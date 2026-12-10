@@ -80,6 +80,23 @@ def check_peerhub_version(workspace: Path = WORKSPACE) -> str | None:
     return None
 
 
+def check_cli_surface(workspace: Path = WORKSPACE) -> str | None:
+    """Owner rule 2026-12-10: when an AI CLI changes, scan its command surface and reflect the change."""
+    repo = workspace / "peerhub"
+    if not (repo / "tools" / "cli_surface.py").is_file():
+        return None
+    try:
+        run = subprocess.run(["python", "-m", "tools.cli_surface", "status"], cwd=repo, capture_output=True,
+                             text=True, encoding="utf-8", errors="replace", timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if run.returncode == 0:
+        return None
+    detail = " ".join((run.stdout + run.stderr).split())[:200]
+    return (f"AI CLI changed ({detail}): in peerhub run `python -m tools.cli_surface check`, fix USED-BY impacts "
+            "(adapters, docs, profiles), then `python -m tools.cli_surface update` in the same PR")
+
+
 def main() -> None:
     notes: list[str] = []
     for name in REPOS:
@@ -108,6 +125,9 @@ def main() -> None:
         due = [f"#{c[1].strip()} {c[3].strip()[:90]}" for c in rows if len(c) > 6 and c[6].strip() == "deferred"]
         if due:
             notes.append("owner reminders (ledger rows `deferred`; ask the owner whether their condition is met): " + "; ".join(due))
+    cli = check_cli_surface(WORKSPACE)
+    if cli:
+        notes.append(cli)
     drift = check_peerhub_version(WORKSPACE)
     if drift:
         notes.append(drift)
