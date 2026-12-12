@@ -9,14 +9,6 @@ public_auto = []
 path = "peerhub"
 url = "https://github.com/greatgc-flow/peerhub.git"
 
-[[repo]]
-path = "VerySimpleGuide"
-url = "https://github.com/greatgc-flow/VerySimpleGuide.git"
-
-[[repo]]
-path = "review-bench-private"
-url = "https://github.com/greatgc-flow/review-bench-private.git"   # private benchmark tasks (never published)
-
 [[entry]]
 id = "claude-settings"
 live = "${CLAUDE_CONFIG_DIR}/settings.json"
