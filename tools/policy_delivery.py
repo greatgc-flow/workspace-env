@@ -40,7 +40,10 @@ def _render(active, project, route, cases, event, budget=None, known=None):
         raise ValueError("INVALID_BUDGET")
     brief = rules.brief(active["catalog"], project, route, cases, event)
     mode = "source" if active.get("stateless") else "installed"
-    stamp = store.digest([BRIEF_VERSION, mode, version(active), project, route, event, brief["brief_digest"]])
+    identity = dict(project)
+    if active.get("rehearsal"):
+        identity.update(id="synthetic-project", path="workspace-env")
+    stamp = store.digest([BRIEF_VERSION, mode, version(active), identity, route, event, brief["brief_digest"]])
     header = f'[policy {mode} {active["policy_commit"]} {stamp}]'
     if known == stamp:
         brief = rules.compact(brief)

@@ -8,10 +8,10 @@ import envsync
 import policy_store as store
 
 
-def release(root, data):
+def release(root, data, *, allow_empty=False):
     (root / "shared/catalog.toml").write_bytes(data)
     g(root, "add", "shared")
-    g(root, "commit", "-qm", "release")
+    g(root, "commit", "-qm", "release", *( ["--allow-empty"] if allow_empty else []))
     return g(root, "rev-parse", "HEAD")
 
 
@@ -63,6 +63,27 @@ def test_plan_exposes_target_selections(repo):
     assert {"previous_selections", "proposed_selections", "affected_checks", "conflict_reasons"} <= preview.keys()
 
 
+def test_plan_compares_edited_subscription_with_activation_selections(repo, monkeypatch):
+    root, one, two = repo
+    sub = store.path(root, "subscription.toml")
+    sub.parent.mkdir(parents=True, exist_ok=True)
+    before = (CONFIG + b'\n[[project]]\nid="sample"\npath="sample"\ncases=["A"]\nrequired_checks=[]\n'
+              b'[[project.routes]]\nentry="direct"\nclient="cli"\nrole="implementer"\n')
+    sub.write_bytes(before)
+    monkeypatch.setattr(store.rules, "brief", lambda catalog, project, route:
+                        {"code": 0, "rule_ids": [project["cases"][0]]})
+    store.install(root, one)
+    after = before.replace(b'cases=["A"]', b'cases=["B"]').replace(b'required_checks=[]',
+                                                                      b'required_checks=["unit"]')
+    preview = store.plan(root, two, transform=lambda _: after)
+    assert preview["previous_selections"]["sample"][0]["brief_digest"] != \
+        preview["proposed_selections"]["sample"][0]["brief_digest"]
+    assert preview["previous_selections"]["sample"][0]["route"] == \
+        preview["proposed_selections"]["sample"][0]["route"]
+    assert preview["previous_selections"]["sample"][0]["checks"] == []
+    assert preview["proposed_selections"]["sample"][0]["checks"] == ["unit"]
+
+
 def test_stale_manifest_and_active(repo):
     root, one, two = repo
     plan = store.plan(root, two)
@@ -106,6 +127,24 @@ def test_rollback_skips_subscription_only_activation(repo):
     current = store.install(root, two, transform=lambda raw: raw + b"\n# enrollment\n")
     rolled = store.rollback(root, current["activation_id"], current["policy_digest"])
     assert rolled["policy_commit"] == one
+
+
+def test_rollback_preserves_distinct_commits_with_identical_digest(repo):
+    root, one, _ = repo
+    (root / "marker").write_text("two")
+    g(root, "add", "marker")
+    g(root, "commit", "-qm", "distinct commit two")
+    two = release(root, b"v1\r\n")
+    (root / "marker").write_text("three")
+    g(root, "add", "marker")
+    g(root, "commit", "-qm", "distinct commit three")
+    three = release(root, b"v1\r\n", allow_empty=True)
+    store.install(root, one)
+    store.install(root, two)
+    current = store.install(root, three)
+    assert current["policy_digest"] == store.active(root)["policy_digest"]
+    rolled = store.rollback(root, current["activation_id"], current["policy_digest"])
+    assert rolled["policy_commit"] == two
 
 
 def test_interrupted_first_pointer_retries_only_the_original_plan(repo, monkeypatch):
@@ -173,6 +212,27 @@ def test_successful_unchanged_first_activation_detects_lost_pointer(repo):
     store.path(root, "active.json").unlink()
     with pytest.raises(store.StoreError, match="MISSING_POINTER"):
         store.install(root, one)
+
+
+@pytest.mark.parametrize("failure,complete_with_install", [("active.json", False), (".done", True)])
+def test_interrupted_rollback_to_inactive_is_recoverable(repo, monkeypatch, failure, complete_with_install):
+    root, one, _ = repo
+    current = store.install(root, one)
+    write = envsync.write_atomic
+
+    def fail(file, data):
+        if file.name == failure or (failure == ".done" and file.suffix == ".done"):
+            raise OSError()
+        write(file, data)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(envsync, "write_atomic", fail)
+        with pytest.raises(OSError):
+            store.rollback(root, current["activation_id"], current["policy_digest"])
+    if complete_with_install:
+        assert store.install(root, one)["policy_commit"] == one
+    else:
+        assert store.rollback(root, current["activation_id"], current["policy_digest"])["policy_commit"] is None
 
 
 @pytest.mark.parametrize("interruption", ["active.json", "subscription.toml"])

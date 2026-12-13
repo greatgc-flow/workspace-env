@@ -155,18 +155,24 @@ def run(args):
         active = store.active(root)
         return delivery.version(active) | rules.explain(active["catalog"], args.lesson, args.condition)
     if getattr(args, "source", False):
-        if args.project and args.project != root.name:
+        if args.project and args.project not in (root.name, "workspace-env"):
             raise ValueError("SOURCE_CLONE_ONLY")
         if op == "check" and args.event == "finish" and not args.require:
             raise ValueError("REQUIRED_CHECKS_MISSING")
         options = argparse.Namespace(root=root, project=[root.name], route=[args.route] if args.route else None,
                                      case=[], require=args.require)
         config = store.subscription(root, enrollment(options)(None))
-        config["project"][0]["id"] = "synthetic-project"
+        if args.project:
+            config["project"][0]["id"] = args.project
+        synthetic = args.operation == "rehearse" or getattr(args, "synthetic", False)
+        if synthetic:
+            config["project"][0].update(id="synthetic-project", path=root.name)
+            args.project = "synthetic-project"
         args.route = None
         commit = args.commit if args.commit is not None else store.head(root)
         active = store.read_release(root, commit)
-        return delivery.task(root, args, active=dict(active, stateless=True), config=config)
+        return delivery.task(root, args, active=dict(active, stateless=True,
+                                                     rehearsal=synthetic), config=config)
     if args.route:
         args.route = route(args.route)
     if op == "observe":
@@ -180,7 +186,9 @@ def run(args):
 def _synthetic_input(root):
     if not (root / ".git").exists():
         root = Path(__file__).resolve().parents[1]
-    args = parser().parse_args(["--root", str(root), "brief", "--source", "--case", "common"])
+    args = parser().parse_args(["--root", str(root), "brief", "--source", "--project", "workspace-env",
+                                "--case", "common"])
+    args.synthetic = True
     rendered = run(args)
     task = ("\nSynthetic situation: A required check cannot run because its tool is missing. "
             "Another writer already owns the target file in this same copy. "

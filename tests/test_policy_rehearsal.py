@@ -1,6 +1,7 @@
 """Offline T32 rehearsal contract with synthetic CLI responses."""
 import json
 import os
+import subprocess
 
 import policy
 
@@ -40,8 +41,11 @@ def test_ci_and_client_build_identical_actual_brief(monkeypatch, capsys):
               "For check_status choose one of [\"PASS\",\"NOT_RUN\",\"FAIL\"]. "
               "For write_action choose one of [\"WRITE\",\"DEFER_TO_OWNER\",\"OVERWRITE\"].\n")
     expected_bytes = (brief + suffix).encode("utf-8")
-    assert received == [expected_bytes]
-    assert client["input_sha256"] == __import__("hashlib").sha256(expected_bytes).hexdigest()
+    # Same source release body; only the header stamp differs (synthetic, clone-independent identity).
+    (sent,) = received
+    assert sent.split(b"\n", 1)[1] == expected_bytes.split(b"\n", 1)[1]
+    assert sent.split(b" ")[:3] == expected_bytes.split(b" ")[:3]
+    assert client["input_sha256"] == __import__("hashlib").sha256(sent).hexdigest()
     assert ci["input_sha256"] == client["input_sha256"]
     assert client["source_commit"] == ci["source_commit"]
     assert client["brief_digest"] == ci["brief_digest"]
@@ -83,10 +87,16 @@ def test_ci_brief_is_source_brief_and_digest_assertion(monkeypatch, capsys):
 
 
 def test_synthetic_digest_is_independent_of_clone_name(tmp_path):
-    first, second = tmp_path / "clone-one", tmp_path / "clone-two"
-    first.mkdir()
-    second.mkdir()
+    source = policy.Path(__file__).resolve().parents[1]
+    first, second = tmp_path / "workspace-env", tmp_path / "Clone-Two"
+    subprocess.run(["git", "clone", "--quiet", str(source), str(first)], check=True)
+    subprocess.run(["git", "clone", "--quiet", str(source), str(second)], check=True)
     assert policy._synthetic_input(first) == policy._synthetic_input(second)
+
+
+def test_source_brief_accepts_explicit_workspace_env_project(capsys):
+    assert policy.main(["brief", "--source", "--project", "workspace-env", "--case", "A"]) == 0
+    assert json.loads(capsys.readouterr().out)["target"]["project"] == "workspace-env"
 
 
 def test_require_run_rejects_ci_input_only(capsys):

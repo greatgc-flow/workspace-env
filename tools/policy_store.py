@@ -247,7 +247,16 @@ def _current(root, *, resume_first=False):
         _require(not entries, "MISSING_POINTER", 4)
         return {}
     activation_id = es.sha(pointer)
-    return dict(_record(root, activation_id), activation_id=activation_id)
+    current = dict(_record(root, activation_id), activation_id=activation_id)
+    # A rollback to inactive has no release pointer to restore. If its pointer
+    # switched but its completion marker did not, validate and finish it here.
+    if current.get("policy_commit") is None and _pending(root, current):
+        raw = es.read_bytes(path(root, "subscription.toml"))
+        _require(raw is not None and es.sha(raw) == current["subscription_after"]
+                 and current["subscription_before"] == current["subscription_after"],
+                 "RECOVERY_PENDING", 4)
+        _preserve(path(root, f"history/{activation_id}.done"), current["subscription_after"].encode())
+    return current
 
 
 def _snapshot(root, fingerprint):
@@ -343,14 +352,18 @@ def _prepare(root, commit, transform):
                 brief = rules.brief(source_catalog, project, route)
                 selected_ids = set(brief.get("rule_ids", []))
                 details[project["id"]].append(dict(route=route, brief_digest=digest(brief),
-                                                   checks=sorted({row.get("check") for row in source_catalog.get("rules", [])
-                                                                  if row.get("id") in selected_ids and row.get("check")}),
+                                                   checks=sorted(({row.get("check") for row in source_catalog.get("rules", [])
+                                                                   if row.get("id") in selected_ids and row.get("check")}
+                                                                  | set(project.get("required_checks", [])))),
                                                    conflicts=brief.get("reasons", [])))
         return details
     previous_catalog = (_snapshot(root, previous["policy_digest"])
                         if previous.get("policy_digest") else None)
-    previous_details = plan_details(previous_catalog, subscription(root, raw)) if previous_catalog else {}
-    proposed_details = plan_details(catalog, cfg)
+    previous_details = previous.get("selections")
+    if previous_details is None:
+        previous_details = plan_details(previous_catalog, subscription(root, raw)) if previous_catalog else {}
+    all_proposed_details = plan_details(catalog, cfg)
+    proposed_details = all_proposed_details
     changed_projects = {key for key in set(selection) | set(previous_details)
                         if previous_details.get(key) != proposed_details.get(key)}
     previous_details = {key: value for key, value in previous_details.items() if key in changed_projects}
@@ -361,6 +374,7 @@ def _prepare(root, commit, transform):
     preview = dict(candidate, changed=changed, plan_id=digest(identity), activation_id=identity["previous"],
                    previous_commit=previous.get("policy_commit"), projects=list(selection),
                    previous_selections=previous_details, proposed_selections=proposed_details,
+                   _activation_selections=all_proposed_details,
                    affected_checks=sorted({check for rows in proposed_details.values() for row in rows
                                            for check in row["checks"]}),
                    conflict_reasons=sorted({reason for rows in proposed_details.values() for row in rows
@@ -371,7 +385,8 @@ def _prepare(root, commit, transform):
 
 
 def plan(root, commit, transform=None):
-    return _prepare(root, commit, transform)[0]
+    return {key: value for key, value in _prepare(root, commit, transform)[0].items()
+            if not key.startswith("_")}
 
 
 def _preserve(file, data):
@@ -396,6 +411,7 @@ def _activate(root, result, raw, proposed):
     record = {key: result[key] for key in ("policy_commit", "policy_digest", "subscription_digest")}
     record.update(previous=result.get("previous_activation_id", result["activation_id"]), activated_at=es.utc_stamp())
     record.update(subscription_before=es.sha(raw), subscription_after=es.sha(proposed))
+    record["selections"] = result.get("_activation_selections", {})
     if record["previous"] is None and result.get("plan_id"):
         record["initial_plan_id"] = result["plan_id"]
         record.setdefault("subscription_before", es.sha(raw))
@@ -411,7 +427,8 @@ def _activate(root, result, raw, proposed):
     _preserve(path(root, f"history/{activation_id}.json"), encoded)
     es.write_atomic(path(root, "active.json"), encoded)
     _finish_enrollment(root, activation_id, raw, proposed)
-    return dict(result, activation_id=activation_id, activated_at=record["activated_at"])
+    return dict((key, value) for key, value in result.items() if not key.startswith("_")) | {
+        "activation_id": activation_id, "activated_at": record["activated_at"]}
 
 
 def apply(root, commit, plan_id, transform=None):
@@ -419,7 +436,7 @@ def apply(root, commit, plan_id, transform=None):
         result, files, raw, proposed = _prepare(root, commit, transform)
         _require(plan_id == result["plan_id"], "STALE_PLAN", 1)
         if not result["changed"]:
-            return result
+            return {key: value for key, value in result.items() if not key.startswith("_")}
         if "recovery" in result["changed"]:
             _finish_enrollment(root, result["activation_id"], raw, proposed)
             return result
@@ -443,7 +460,8 @@ def rollback(root, activation_id, expected_digest):
                  "STALE_ACTIVATION", 1)
         _snapshot(root, expected_digest)
         previous = _record(root, current["previous"]) if current["previous"] else {}
-        while previous.get("policy_digest") == current.get("policy_digest") and previous.get("previous"):
+        while (previous.get("policy_commit") == current.get("policy_commit")
+               and previous.get("policy_digest") == current.get("policy_digest") and previous.get("previous")):
             previous = _record(root, previous["previous"])
         raw = _subscription_bytes(root, current)
         cfg = subscription(root, raw)
