@@ -230,6 +230,9 @@ def test_interrupted_rollback_to_inactive_is_recoverable(repo, monkeypatch, fail
         with pytest.raises(OSError):
             store.rollback(root, current["activation_id"], current["policy_digest"])
     if complete_with_install:
+        before = state(root)
+        store.plan(root, one)  # read-only preview must not finish the deactivation
+        assert state(root) == before
         assert store.install(root, one)["policy_commit"] == one
     else:
         assert store.rollback(root, current["activation_id"], current["policy_digest"])["policy_commit"] is None

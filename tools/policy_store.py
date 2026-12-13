@@ -255,8 +255,24 @@ def _current(root, *, resume_first=False):
         _require(raw is not None and es.sha(raw) == current["subscription_after"]
                  and current["subscription_before"] == current["subscription_after"],
                  "RECOVERY_PENDING", 4)
-        _preserve(path(root, f"history/{activation_id}.done"), current["subscription_after"].encode())
     return current
+
+
+def _pending_deactivation(root, current):
+    # Read-only: the pointer switched to inactive but its completion marker is missing.
+    if current.get("policy_commit") is None and _pending(root, current):
+        raw = es.read_bytes(path(root, "subscription.toml"))
+        _require(raw is not None and es.sha(raw) == current["subscription_after"]
+                 and current["subscription_before"] == current["subscription_after"],
+                 "RECOVERY_PENDING", 4)
+        return True
+    return False
+
+
+def _finish_pending_deactivation(root, current):
+    # Only called under the lock by state-changing operations.
+    if _pending_deactivation(root, current):
+        _preserve(path(root, f"history/{current['activation_id']}.done"), current["subscription_after"].encode())
 
 
 def _snapshot(root, fingerprint):
@@ -318,7 +334,7 @@ def _prepare(root, commit, transform):
     prepared = previous.pop("prepared", None)
     raw = _subscription_bytes(root, previous)
     proposed = transform(raw) if transform else (_default_subscription(root) if raw is None else raw)
-    recovering = _pending(root, previous)
+    recovering = _pending(root, previous) and not _pending_deactivation(root, previous)
     if recovering:
         _require(commit == previous["policy_commit"] and es.sha(proposed) == previous["subscription_after"]
                  and es.sha(raw) in (previous["subscription_before"], previous["subscription_after"]),
@@ -433,6 +449,9 @@ def _activate(root, result, raw, proposed):
 
 def apply(root, commit, plan_id, transform=None):
     with lock(root):
+        current = _current(root, resume_first=True)
+        if "prepared" not in current:
+            _finish_pending_deactivation(root, current)
         result, files, raw, proposed = _prepare(root, commit, transform)
         _require(plan_id == result["plan_id"], "STALE_PLAN", 1)
         if not result["changed"]:
@@ -455,6 +474,7 @@ def install(root, commit, transform=None):
 def rollback(root, activation_id, expected_digest):
     with lock(root):
         current = _current(root)
+        _finish_pending_deactivation(root, current)
         _require(not _pending(root, current), "RECOVERY_PENDING", 4)
         _require(current.get("activation_id") == activation_id and current.get("policy_digest") == expected_digest,
                  "STALE_ACTIVATION", 1)
