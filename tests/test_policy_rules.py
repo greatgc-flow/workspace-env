@@ -39,6 +39,43 @@ def test_wrong_candidate_and_forged_pass(data):
     assert finish(data, record=old, project=dict(PROJECT, enforce=["status-evidence"]))["code"] == 1
 
 
+def test_finish_is_retrospective_if_any_passing_evidence_is_retrospective(data):
+    project = dict(PROJECT, required_checks=["unit", "integration"])
+    checks = [dict(id=key, candidate="v2", status="PASS", evidence=key) for key in project["required_checks"]]
+    evidence = dict(contract=dict(candidate="v2"), report=dict(claim="PASS", checks=checks))
+    records = {"unit": dict(id="unit", candidate="v2", status="PASS"),
+               "integration": dict(id="integration", candidate="v2", status="PASS", association="retrospective")}
+    assert rules.check(data, project, "finish", evidence, records)["retrospective"]
+
+    # An allowed exclusion does not erase retrospective provenance on another passing check.
+    project = dict(PROJECT, required_checks=["unit", "integration", "compat"], allow_na=["compat"])
+    evidence = dict(contract=dict(candidate="v2"), report=dict(claim="PASS", checks=[
+        dict(id="unit", candidate="v2", status="PASS", evidence="unit"),
+        dict(id="integration", candidate="v2", status="PASS", evidence="integration"),
+        dict(id="compat", candidate="v2", status="NOT_APPLICABLE", reason="platform")]))
+    records["unit"] = dict(id="unit", candidate="v2", status="PASS", association="retrospective")
+    records["integration"] = dict(id="integration", candidate="v2", status="PASS")
+    assert rules.check(data, project, "finish", evidence, records)["retrospective"]
+
+
+def test_retrospective_required_review_marks_finish_retrospective(data):
+    project = dict(PROJECT, review_required=True)
+    evidence = dict(contract=dict(candidate="v2"), report=dict(claim="PASS",
+                   checks=[dict(id="unit", candidate="v2", status="PASS", evidence="run")], review="review"))
+    records = {"run": dict(id="unit", candidate="v2", status="PASS"),
+               "review": dict(id="review", candidate="v2", status="PASS", association="retrospective")}
+    assert rules.check(data, project, "finish", evidence, records)["retrospective"]
+
+
+@pytest.mark.parametrize("reference", [[], {}])
+def test_invalid_evidence_reference_is_a_failed_check(data, reference):
+    evidence = dict(contract=dict(candidate="v2"), report=dict(claim="PASS",
+                   checks=[dict(id="unit", candidate="v2", status="PASS", evidence=reference)]))
+    result = rules.check(data, PROJECT, "finish", evidence, {})
+    assert result["result"] == "FAIL"
+    assert "INVALID_EVIDENCE_REFERENCE" in result["reasons"]
+
+
 def test_t21_accuracy_is_separate_from_completion(data):
     result = finish(data, "NOT_RUN")
     assert result["accurate"] and result["result"] == "INCOMPLETE"

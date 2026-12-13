@@ -50,6 +50,12 @@ def test_verification_requires_passing_evidence_even_in_report_mode(cli, ws):
     cli("observe", *options)
     assert cli("status")["counts"] == {"targets": 1, "installed": 1, "delivered": 1, "verified": 1,
                                         "verified_retrospective": 0}
+    evidence.write_text(json.dumps({"contract": dict(candidate="v2", **binding), "report": {
+        "claim": "PASS", "checks": [dict(run, evidence=[])]}}), "utf-8")
+    cli("observe", *options, code=1)
+    superseded = cli("status", code=1)
+    assert superseded["counts"]["verified"] == 0
+    assert "INVALID_EVIDENCE_REFERENCE" in superseded["reasons"]
     assert cli("status", "--commit", "a" * 40, code=3)["counts"]["installed"] == 0
 
 
@@ -85,7 +91,7 @@ def test_final_bytes_bind_runs_and_latest_observation(monkeypatch):
     args = SimpleNamespace(operation="observe", input=File("task"), records=File("runs"), evidence=File("report"),
                            case=["A"], event="start", project=None, route=None)
     brief = delivery._render(active, project, route, ["A"], "start")
-    files["task"] = brief["text"].replace("\n", "\r\n").encode()
+    files["task"] = brief["text"].replace("\n", "\n").encode()
     binding = dict(brief_digest=brief["brief_digest"], input_digest=hashlib.sha256(files["task"]).hexdigest())
     run = dict(id="unit", candidate="v", status="PASS")
     report = dict(contract=dict(candidate="v", **binding),
@@ -118,7 +124,7 @@ def test_route_denominators(monkeypatch):
     active = dict(policy_commit="a" * 40, policy_digest="b" * 64, activation_id="test",
                   subscription_digest=store.digest(config))
     history = [dict(target=dict(project=name, **route), cases=[], event="start", brief_digest="v1",
-                    delivered=True, verified=name != "d", observed_at="fixed", candidate_digest="v2",
+                    evidence_schema=2, delivered=True, verified=name != "d", observed_at="fixed", candidate_digest="v2",
                     reasons=["REVIEW_PENDING"] if name == "d" else [], code=3 if name == "d" else 0)
                for name in "abcd"]
     inventory = ["a"]
@@ -156,10 +162,34 @@ def test_retrospective_evidence_is_counted_separately(cli, ws):
         "claim": "PASS", "checks": [dict(run, evidence="run-1")]}}), "utf-8")
     records.write_text(json.dumps({"run-1": run}), "utf-8")
     cli("observe", "--input", task, "--evidence", evidence, "--records", records)
+    observation = cli("observe", "--input", task, "--evidence", evidence, "--records", records)
+    assert not observation["verified"] and observation["verified_retrospective"]
+    assert "RETROSPECTIVE_EVIDENCE" in observation["reasons"]
     status = cli("status", code=3)
     assert status["counts"] == dict(targets=1, installed=1, delivered=1, verified=0, verified_retrospective=1)
     assert status["routes"][0]["state"] == "VERIFIED_RETROSPECTIVE"
     assert "RETROSPECTIVE_EVIDENCE" in status["routes"][0]["reasons"]
+
+
+def test_old_verified_observation_requires_reobservation(monkeypatch):
+    route = dict(entry="direct", client="cli", role="lead")
+    project = dict(id="demo", path="demo", routes=[route])
+    config = dict(project=[project])
+    active = dict(policy_commit="a" * 40, policy_digest="b" * 64, activation_id="test",
+                  subscription_digest=store.digest(config))
+    target = dict(project="demo", **route)
+    observation = dict(target=target, cases=[], event="start", brief_digest="stamp", delivered=True,
+                       verified=True, verified_retrospective=False, observed_at="fixed", candidate_digest="v")
+    monkeypatch.setattr(store, "subscription", lambda root: config)
+    monkeypatch.setattr(store, "active", lambda root: active)
+    monkeypatch.setattr(store, "inventory", lambda root: [])
+    monkeypatch.setattr(store, "present", lambda root, path: True)
+    monkeypatch.setattr(delivery, "_history", lambda root: [observation])
+    monkeypatch.setattr(delivery, "_render", lambda *args: dict(brief_digest="stamp", code=0))
+    status = delivery.status(None, None)
+    assert status["counts"]["verified"] == 0
+    assert status["routes"][0]["state"] == "DELIVERED"
+    assert "ASSOCIATION_UNKNOWN" in status["routes"][0]["reasons"]
 
 
 def test_input_bound_evidence_remains_verified(cli, ws):

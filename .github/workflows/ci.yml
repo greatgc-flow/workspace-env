@@ -20,6 +20,21 @@ jobs:
       - run: python -m pip install pytest
       - run: python -m pytest -q tests workspace/.claude/hooks
       - name: T32 synthetic rehearsal input
-        run: python tools/policy.py rehearse
+        run: python -c "import json,pathlib,subprocess; result=subprocess.run(['python','tools/policy.py','rehearse'],check=True,capture_output=True,text=True); pathlib.Path('rehearsal-digest-${{ matrix.os }}-${{ matrix.python }}.txt').write_text(json.loads(result.stdout)['input_sha256'],encoding='ascii')"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rehearsal-digest-${{ matrix.os }}-${{ matrix.python }}
+          path: rehearsal-digest-${{ matrix.os }}-${{ matrix.python }}.txt
       - name: Generic guard over every tracked file
         run: python tools/envsync.py guard --all --generic
+
+  rehearsal-digest:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: rehearsal-digest-*
+          merge-multiple: true
+      - name: Require identical rehearsal input digests
+        run: python -c "import pathlib,sys; files=list(pathlib.Path('.').glob('rehearsal-digest-*.txt')); values={p.read_text(encoding='ascii').strip() for p in files}; sys.exit(0 if len(files)==4 and len(values)==1 else 1)"

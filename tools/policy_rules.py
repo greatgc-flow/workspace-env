@@ -220,6 +220,8 @@ def explain(data, lesson=None, condition=None):
 
 
 def _record_reason(records, ref, key, contract, status):
+    if ref is not None and not isinstance(ref, str):
+        return "INVALID_EVIDENCE_REFERENCE"
     if not _text(ref) or ref not in records:
         return "MISSING_EVIDENCE"
     record = records[ref]
@@ -304,10 +306,15 @@ def _finish(project, evidence, records):
     if failed:
         issues.append("CHECK_FAILED")
     accurate = None if "MISSING_EVIDENCE" in issues else bool(matches and not inaccurate and "MISSING_CHECK" not in issues)
-    retrospective = bool(checks) and all(
-        c["status"] == "PASS" and records.get(c.get("evidence"), {}).get("association") == "retrospective"
-        for c in (by_id.get(key, {}) for key in required) if c
-    )
+    passed_records = [by_id[key] for key, check in zip(required, checks)
+                      if check["status"] == "PASS" and not check["reason"]]
+    associations = [records[row["evidence"]].get("association") for row in passed_records
+                    if isinstance(row.get("evidence"), str) and isinstance(records.get(row["evidence"]), dict)]
+    if project.get("review_required") and not review:
+        ref = report.get("review")
+        if isinstance(ref, str) and isinstance(records.get(ref), dict):
+            associations.append(records[ref].get("association"))
+    retrospective = bool(passed_records) and any(value == "retrospective" for value in associations)
     return dict(result=result, checks=checks, reasons=issues, accurate=accurate,
                 passed=passed, required=total, excluded=excluded, retrospective=retrospective)
 

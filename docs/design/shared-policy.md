@@ -188,6 +188,9 @@ provided by the operator. Confirm actual CLI receipt and behavior separately.
 pending classification supersedes earlier verification while retaining its history. Installation requires a
 present directory and matching activation. Verification also requires successful finish evidence.
 Input-bound evidence counts as `verified`; successful retrospective evidence remains accepted and appears separately as `verified_retrospective` with route state `VERIFIED_RETROSPECTIVE` and reason `RETROSPECTIVE_EVIDENCE`.
+A retrospective `observe` exits successfully but reports `verified: false` and
+`verified_retrospective: true`; the two flags are mutually exclusive. Older verified observations
+without an evidence schema are treated as `ASSOCIATION_UNKNOWN` and must be observed again.
 A different brief yields `MIXED_VERSION`. Different verified candidates within one project cannot
 be combined. Missing enrolled routes stay in the denominator. Approved exclusions appear separately.
 An unaccounted manifest path makes the total unknown. Zero targets cannot pass. Compare clones with
@@ -211,6 +214,8 @@ An unaccounted manifest path makes the total unknown. Zero targets cannot pass. 
      no pre-existing `subscription.toml` or subsequent subscription write. Repeat the exact
      `install` with the same commit, enrollment arguments, manifest and project availability.
      A conflicting plan returns `RECOVERY_PENDING`.
+   - If a first activation is interrupted after writing history while a subscription already exists,
+     retrying the identical plan completes activation. A changed plan returns `RECOVERY_PENDING`.
    - A pending subscription write after the switch reports `RECOVERY_PENDING`. Repeat `install`
      with the same commit and enrollment arguments if the previous settings still match.
    - After a completed installation, `MISSING_POINTER` or `MISSING_SUBSCRIPTION` requires

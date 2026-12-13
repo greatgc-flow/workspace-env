@@ -126,11 +126,11 @@ def task(root, args, *, active=None, config=None):
     except OSError:
         checked = dict(result="ERROR", code=4, reasons=["IO_ERROR"])
 
-    verified = checked.get("result") == "PASS"
-    verified_retrospective = verified and checked.get("retrospective", False)
+    verified_retrospective = checked.get("result") == "PASS" and checked.get("retrospective", False)
+    verified = checked.get("result") == "PASS" and not verified_retrospective
     if verified_retrospective:
         checked["reasons"] = list(dict.fromkeys(checked.get("reasons", []) + ["RETROSPECTIVE_EVIDENCE"]))
-    record = dict(base, brief_digest=stamp, event=args.event, cases=cases, rule_ids=brief["rule_ids"],
+    record = dict(base, evidence_schema=2, brief_digest=stamp, event=args.event, cases=cases, rule_ids=brief["rule_ids"],
                   delivered=delivered, verified=verified, verified_retrospective=verified_retrospective,
                   candidate_digest=candidate,
                   input_digest=input_digest, evidence_digest=evidence_digest,
@@ -144,7 +144,8 @@ def task(root, args, *, active=None, config=None):
         state = dict(schema=1, records=history, digest=store.digest(history))
         envsync.write_atomic(store.path(root, "observations.json"), json.dumps(state, sort_keys=True).encode())
         changed.append("observations")
-    return dict(base, brief_digest=stamp, input_digest=input_digest, delivered=delivered, verified=verified, changed=changed,
+    return dict(base, brief_digest=stamp, input_digest=input_digest, delivered=delivered, verified=verified,
+                verified_retrospective=verified_retrospective, changed=changed,
                 result="DELIVERED") | checked
 
 
@@ -219,16 +220,20 @@ def status(root, commit):
                 continue
             row["observed_at"] = record["observed_at"]
             row["brief_digest"] = record["brief_digest"]
-            reasons.update(record["reasons"])
+            reasons.update(record.get("reasons", []))
             if brief["code"]:
                 row["state"] = brief["result"]
                 reasons.update(brief["reasons"])
                 failure |= brief["code"] == 1
                 continue
-            failure |= record["code"] == 1
+            failure |= record.get("code") == 1
             counts["delivered"] += record["delivered"]
             row["state"] = "DELIVERED" if record["delivered"] else "NOT_DELIVERED"
-            if record.get("verified_retrospective") and record["delivered"]:
+            if record.get("evidence_schema") != 2 and record.get("verified"):
+                row["reasons"] = sorted(set(row.get("reasons", [])) | {"ASSOCIATION_UNKNOWN"})
+                reasons.add("ASSOCIATION_UNKNOWN")
+                reasons.add("UNVERIFIED")
+            elif record.get("verified_retrospective") and record["delivered"]:
                 retrospective.append((row, record["candidate_digest"]))
             elif record["verified"] and record["delivered"]:
                 verified.append((row, record["candidate_digest"]))
