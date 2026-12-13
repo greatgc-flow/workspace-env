@@ -57,6 +57,12 @@ def test_pin_no_writes_and_repeat(repo):
     assert (root / "shared/catalog.toml").read_bytes() == b"modified"
 
 
+def test_plan_exposes_target_selections(repo):
+    root, one, _ = repo
+    preview = store.plan(root, one)
+    assert {"previous_selections", "proposed_selections", "affected_checks", "conflict_reasons"} <= preview.keys()
+
+
 def test_stale_manifest_and_active(repo):
     root, one, two = repo
     plan = store.plan(root, two)
@@ -91,6 +97,15 @@ def test_lock_incompatible_and_rollback(repo):
 
 
 CONFIG = b'schema=1\nworkspace_id="local"\nsource_id="local"\nupdate="pinned"\n'
+
+
+def test_rollback_skips_subscription_only_activation(repo):
+    root, one, two = repo
+    store.install(root, one)
+    store.install(root, two)
+    current = store.install(root, two, transform=lambda raw: raw + b"\n# enrollment\n")
+    rolled = store.rollback(root, current["activation_id"], current["policy_digest"])
+    assert rolled["policy_commit"] == one
 
 
 def test_interrupted_first_pointer_retries_only_the_original_plan(repo, monkeypatch):
@@ -147,6 +162,17 @@ def test_interrupted_first_pointer_with_existing_subscription(repo, monkeypatch)
     recovered = store.apply(root, one, preview["plan_id"])
     assert recovered["policy_commit"] == one
     assert store.active(root)["policy_commit"] == one
+
+
+def test_successful_unchanged_first_activation_detects_lost_pointer(repo):
+    root, one, _ = repo
+    sub = store.path(root, "subscription.toml")
+    sub.parent.mkdir(parents=True, exist_ok=True)
+    sub.write_bytes(CONFIG)
+    store.install(root, one)
+    store.path(root, "active.json").unlink()
+    with pytest.raises(store.StoreError, match="MISSING_POINTER"):
+        store.install(root, one)
 
 
 @pytest.mark.parametrize("interruption", ["active.json", "subscription.toml"])

@@ -87,6 +87,26 @@ def test_t21_accuracy_is_separate_from_completion(data):
     assert finish(data, record=good, project=dict(PROJECT, review_required=True))["result"] == "INCOMPLETE"
 
 
+def test_allowed_na_rejects_a_referenced_failed_run(data):
+    project = dict(PROJECT, allow_na=["unit"])
+    result = rules.check(data, project, "finish", dict(contract=dict(candidate="v2"), report=dict(
+        claim="NOT_APPLICABLE", checks=[dict(id="unit", candidate="v2", status="NOT_APPLICABLE",
+                                             reason="platform", evidence="run")])),
+        {"run": dict(id="unit", candidate="v2", status="FAIL")})
+    assert result["result"] == "FAIL" and result["accurate"] is False
+    assert "RESULT_MISMATCH" in result["reasons"]
+
+
+def test_enforced_finish_rejects_pending_classification(data):
+    result = rules.check(data, dict(id="alpha", required_checks=["unit"], enforce=["status-evidence"]),
+                         "finish", dict(contract=dict(candidate="v2"), report=dict(
+                             claim="PASS", checks=[dict(id="unit", candidate="v2", status="PASS",
+                                                        evidence="run")])),
+                         {"run": dict(id="unit", candidate="v2", status="PASS")})
+    assert result["result"] == "INCOMPLETE" and result["code"] == 3
+    assert "CLASSIFICATION_PENDING" in result["reasons"]
+
+
 def test_enforced_no_checks_is_incomplete(data):
     project = dict(PROJECT, required_checks=[], enforce=["status-evidence"])
     evidence = dict(contract=dict(candidate="v2", required=[]), report=dict(claim="NO_CHECKS", checks=[]))
@@ -116,6 +136,7 @@ def test_contract_cannot_shrink_or_repeat(data):
     (dict(files=["src/a"]), dict(mode="read"), None),
     (dict(files=["src/a"]), dict(copy="two", files=["src\\a"]), "INTEGRATION_REVIEW"),
     (dict(shared=["out"]), dict(copy="two", shared=["out"]), "WRITE_OVERLAP"),
+    (dict(trees=["out"]), dict(copy="two", shared=["out/file"]), "WRITE_OVERLAP"),
     ({}, dict(files=["a"]), "UNKNOWN_SCOPE"),
 ])
 def test_t22(data, a, b, expected):

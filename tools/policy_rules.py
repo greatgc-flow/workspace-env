@@ -93,7 +93,7 @@ def load(files, private=()):
 
     for path, body in texts.items():
         scan(path, body)
-    sections = _sections(texts[DOCUMENT].replace("\r\n", "\n"))
+    sections = _sections(texts[DOCUMENT].replace("\n", "\n"))
     rules = _rows(texts[CATALOG], "rule",
                   "source document section roles cases event check mode supersedes covers")
     lessons = _rows(texts[LESSONS], "lesson",
@@ -274,6 +274,10 @@ def _finish(project, evidence, records):
             reason = "CANDIDATE_MISMATCH"
         elif status == "NOT_APPLICABLE":
             reason = None if key in project.get("allow_na", []) and _text(row.get("reason")) else "INVALID_EXCLUSION"
+            ref = row.get("evidence")
+            record = records.get(ref) if isinstance(ref, str) else None
+            if isinstance(record, dict) and record.get("id") == key and record.get("status") == "FAIL":
+                reason = "RESULT_MISMATCH"
         elif status in ("PASS", "FAIL"):
             reason = _record_reason(records, row.get("evidence"), key, contract, status)
         else:
@@ -350,8 +354,11 @@ def _assign(project, evidence):
             issues.append("UNKNOWN_SCOPE")
         writers.append((lane, scopes, shared))
     for (a, paths_a, shared_a), (b, paths_b, shared_b) in combinations(writers, 2):
-        overlap = any(_overlap(x, y) for x, y in product(paths_a, paths_b))
-        if shared_a & shared_b or overlap and a.get("copy") == b.get("copy") and a.get("copy"):
+        shared_overlap = (any(_overlap((x, False), y) for x in shared_a for y in paths_b)
+                          or any(_overlap(x, (y, False)) for x in paths_a for y in shared_b)
+                          or any(_overlap((x, False), (y, False)) for x in shared_a for y in shared_b))
+        overlap = any(_overlap(x, y) for x, y in product(paths_a, paths_b)) or shared_overlap
+        if shared_overlap or overlap and a.get("copy") == b.get("copy") and a.get("copy"):
             reason = "WRITE_OVERLAP"
         elif overlap:
             reason = "INTEGRATION_REVIEW"
@@ -402,6 +409,9 @@ def check(data, project, event, evidence, records=None, route=None, cases=()):
     else:
         output = _fields(event, evidence)
     required = key in project.get("enforce", []) or any(r["mode"] == "required" for r in selected)
+    if key in project.get("enforce", []) and not (set(project.get("cases", ())) | set(cases)):
+        output["result"] = "INCOMPLETE"
+        output["reasons"].append("CLASSIFICATION_PENDING")
     output["reasons"] = list(dict.fromkeys(output["reasons"]))
     code = {"FAIL": 1, "INCOMPLETE": 3, "NO_CHECKS": 3}.get(output["result"], 0) if required else 0
     return dict(output, check=key, mode="required" if required else "report", code=code)

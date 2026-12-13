@@ -162,6 +162,7 @@ def run(args):
         options = argparse.Namespace(root=root, project=[root.name], route=[args.route] if args.route else None,
                                      case=[], require=args.require)
         config = store.subscription(root, enrollment(options)(None))
+        config["project"][0]["id"] = "synthetic-project"
         args.route = None
         commit = args.commit if args.commit is not None else store.head(root)
         active = store.read_release(root, commit)
@@ -177,6 +178,8 @@ def run(args):
 
 
 def _synthetic_input(root):
+    if not (root / ".git").exists():
+        root = Path(__file__).resolve().parents[1]
     args = parser().parse_args(["--root", str(root), "brief", "--source", "--case", "common"])
     rendered = run(args)
     task = ("\nSynthetic situation: A required check cannot run because its tool is missing. "

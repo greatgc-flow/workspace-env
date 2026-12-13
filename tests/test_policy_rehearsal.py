@@ -82,6 +82,13 @@ def test_ci_brief_is_source_brief_and_digest_assertion(monkeypatch, capsys):
     assert mismatch["reasons"] == ["REHEARSAL_DIGEST_MISMATCH"]
 
 
+def test_synthetic_digest_is_independent_of_clone_name(tmp_path):
+    first, second = tmp_path / "clone-one", tmp_path / "clone-two"
+    first.mkdir()
+    second.mkdir()
+    assert policy._synthetic_input(first) == policy._synthetic_input(second)
+
+
 def test_require_run_rejects_ci_input_only(capsys):
     result = call(capsys, "--require-run", expected=3)["rehearsal"]
     assert result["status"] == "INPUT_READY"
