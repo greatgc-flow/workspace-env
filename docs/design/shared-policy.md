@@ -187,6 +187,7 @@ provided by the operator. Confirm actual CLI receipt and behavior separately.
 `status` uses the latest observation per project, entry, client and role. A failed observation or
 pending classification supersedes earlier verification while retaining its history. Installation requires a
 present directory and matching activation. Verification also requires successful finish evidence.
+Input-bound evidence counts as `verified`; successful retrospective evidence remains accepted and appears separately as `verified_retrospective` with route state `VERIFIED_RETROSPECTIVE` and reason `RETROSPECTIVE_EVIDENCE`.
 A different brief yields `MIXED_VERSION`. Different verified candidates within one project cannot
 be combined. Missing enrolled routes stay in the denominator. Approved exclusions appear separately.
 An unaccounted manifest path makes the total unknown. Zero targets cannot pass. Compare clones with

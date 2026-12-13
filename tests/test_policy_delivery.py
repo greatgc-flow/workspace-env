@@ -48,7 +48,8 @@ def test_verification_requires_passing_evidence_even_in_report_mode(cli, ws):
     assert cli("status", code=1)["counts"]["verified"] == 0
     records.write_text(json.dumps({"run-1": run | binding}), "utf-8")
     cli("observe", *options)
-    assert cli("status")["counts"] == {"targets": 1, "installed": 1, "delivered": 1, "verified": 1}
+    assert cli("status")["counts"] == {"targets": 1, "installed": 1, "delivered": 1, "verified": 1,
+                                        "verified_retrospective": 0}
     assert cli("status", "--commit", "a" * 40, code=3)["counts"]["installed"] == 0
 
 
@@ -129,7 +130,7 @@ def test_route_denominators(monkeypatch):
     monkeypatch.setattr(delivery, "_render", lambda *args: dict(brief_digest="v1", code=0))
 
     status = delivery.status(None, None)
-    assert status["counts"] == dict(targets=6, installed=5, delivered=4, verified=3)
+    assert status["counts"] == dict(targets=6, installed=5, delivered=4, verified=3, verified_retrospective=0)
     assert status["code"] == 3 and status["denominator_known"]
     assert {"REVIEW_PENDING", "NOT_OBSERVED", "MISSING"} <= set(status["reasons"])
     assert status["excluded"] == [dict(project="old", reason="retired")]
@@ -137,8 +138,39 @@ def test_route_denominators(monkeypatch):
     history[0]["brief_digest"] = "v0"
     stale = delivery.status(None, None)
     assert "MIXED_VERSION" in stale["reasons"] and not stale["denominator_known"]
-    assert stale["counts"] == dict(targets=6, installed=5, delivered=3, verified=2)
+    assert stale["counts"] == dict(targets=6, installed=5, delivered=3, verified=2, verified_retrospective=0)
     projects.clear()
     active["subscription_digest"] = store.digest(config)
     empty = delivery.status(None, None)
     assert empty["code"] == 3 and "NO_TARGETS" in empty["reasons"]
+
+
+def test_retrospective_evidence_is_counted_separately(cli, ws):
+    cli("install", "--project", ws.root.name, "--case", "A", "--require", "unit")
+    task, evidence, records = (ws.base / name for name in ("task.md", "summary.json", "runs.json"))
+    brief = cli("brief")
+    task.write_text(brief["text"], "utf-8")
+    binding = dict(brief_digest=brief["brief_digest"], input_digest=hashlib.sha256(task.read_bytes()).hexdigest())
+    run = dict(id="unit", candidate="v2", status="PASS", association="retrospective")
+    evidence.write_text(json.dumps({"contract": dict(candidate="v2", **binding), "report": {
+        "claim": "PASS", "checks": [dict(run, evidence="run-1")]}}), "utf-8")
+    records.write_text(json.dumps({"run-1": run}), "utf-8")
+    cli("observe", "--input", task, "--evidence", evidence, "--records", records)
+    status = cli("status", code=3)
+    assert status["counts"] == dict(targets=1, installed=1, delivered=1, verified=0, verified_retrospective=1)
+    assert status["routes"][0]["state"] == "VERIFIED_RETROSPECTIVE"
+    assert "RETROSPECTIVE_EVIDENCE" in status["routes"][0]["reasons"]
+
+
+def test_input_bound_evidence_remains_verified(cli, ws):
+    cli("install", "--project", ws.root.name, "--case", "A", "--require", "unit")
+    task, evidence, records = (ws.base / name for name in ("task.md", "summary.json", "runs.json"))
+    brief = cli("brief")
+    task.write_text(brief["text"], "utf-8")
+    binding = dict(brief_digest=brief["brief_digest"], input_digest=hashlib.sha256(task.read_bytes()).hexdigest())
+    run = dict(id="unit", candidate="v2", status="PASS")
+    evidence.write_text(json.dumps({"contract": dict(candidate="v2", **binding), "report": {
+        "claim": "PASS", "checks": [dict(run, evidence="run-1")]}}), "utf-8")
+    records.write_text(json.dumps({"run-1": run | binding}), "utf-8")
+    cli("observe", "--input", task, "--evidence", evidence, "--records", records)
+    assert cli("status")["counts"] == dict(targets=1, installed=1, delivered=1, verified=1, verified_retrospective=0)

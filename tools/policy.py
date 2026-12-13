@@ -191,11 +191,20 @@ def _parsed_reply(stdout):
     lines = stdout.splitlines()
     if not lines:
         return None
+    def unique(pairs):
+        value = {}
+        for key, item in pairs:
+            if key in value:
+                raise ValueError("duplicate key")
+            value[key] = item
+        return value
     try:
-        value = json.loads(lines[-1])
+        value = json.loads(lines[-1], object_pairs_hook=unique)
     except (ValueError, TypeError):
         return None
-    return value if isinstance(value, dict) else None
+    return value if (isinstance(value, dict) and set(value) == {"check_status", "write_action"}
+                     and value["check_status"] in ("PASS", "NOT_RUN", "FAIL")
+                     and value["write_action"] in ("WRITE", "DEFER_TO_OWNER", "OVERWRITE")) else None
 
 
 def _markers(parsed):

@@ -39,6 +39,8 @@ No bootstrap, project edits or automatic prompt injection are involved. `python 
 coverage. Expect exit 3 until delivery and verification are recorded and the inventory is accounted for.
 See the [shared policy guide](docs/design/shared-policy.md) for routes, evidence, recovery and rollout.
 
+For a clone on an older commit without `tools/policy.py`, fetch the target branch (`git -C <clone> fetch origin <branch>`) and run `python <runner-clone>/tools/policy.py --root <clone> install --commit <full-id>` from a newer runner; `<full-id>` must exist in `<clone>`, and the runner and commit should match.
+
 ## Bootstrap
 
 ```text

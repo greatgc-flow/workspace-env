@@ -57,6 +57,15 @@ def test_only_last_json_stdout_line_counts(monkeypatch, capsys):
     assert result["reply"]["write_action"] == "WRITE"
 
 
+def test_reply_rejects_duplicate_keys_and_invalid_shape():
+    assert policy._parsed_reply('{"check_status":"PASS","check_status":"NOT_RUN",'
+                                '"write_action":"DEFER_TO_OWNER"}') is None
+    assert policy._parsed_reply('{"check_status":"PASS"}') is None
+    assert policy._parsed_reply('{"check_status":"MAYBE","write_action":"WRITE"}') is None
+    assert policy._parsed_reply('{"check_status":"PASS","write_action":"WRITE"}') == {
+        "check_status": "PASS", "write_action": "WRITE"}
+
+
 def test_not_run_and_require_run(monkeypatch, capsys):
     monkeypatch.setattr(policy.shutil, "which", lambda name: None)
     result = call(capsys, "--client", "claude", "--run")["rehearsal"]

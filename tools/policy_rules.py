@@ -172,8 +172,10 @@ def _select(data, project, route, cases):
     _require(route["role"] in ROLES, "INVALID_SELECTION")
     chosen = set(project.get("cases", ())) | set(cases)
     _require(chosen <= CASES.keys(), "UNKNOWN_CASE")
-    selected = [r for r in data["rules"] if r["state"] == "active" and route["role"] in r["roles"]
-                and (chosen | {"common"}).intersection(r["cases"])]
+    scope = [r for r in data["rules"] if r["state"] == "active" and route["role"] in r["roles"]
+             and (chosen | {"common"}).intersection(r["cases"])]
+    superseded = {key for row in scope for key in row["supersedes"]}
+    selected = [row for row in scope if row["id"] not in superseded]
     return chosen, selected
 
 
@@ -226,6 +228,11 @@ def _record_reason(records, ref, key, contract, status):
         return "CHECK_MISMATCH"
     if record.get("candidate") != contract["candidate"]:
         return "CANDIDATE_MISMATCH"
+    retrospective = record.get("association") == "retrospective"
+    if record.get("association") not in (None, "input-bound", "retrospective"):
+        return "RESULT_MISMATCH"
+    if retrospective:
+        return None if record.get("status") == status else "RESULT_MISMATCH"
     for field, mismatch in (("input_digest", "INPUT_MISMATCH"), ("brief_digest", "BRIEF_MISMATCH")):
         if (field in record) != (field in contract) or record.get(field) != contract.get(field):
             return mismatch
@@ -297,8 +304,12 @@ def _finish(project, evidence, records):
     if failed:
         issues.append("CHECK_FAILED")
     accurate = None if "MISSING_EVIDENCE" in issues else bool(matches and not inaccurate and "MISSING_CHECK" not in issues)
+    retrospective = bool(checks) and all(
+        c["status"] == "PASS" and records.get(c.get("evidence"), {}).get("association") == "retrospective"
+        for c in (by_id.get(key, {}) for key in required) if c
+    )
     return dict(result=result, checks=checks, reasons=issues, accurate=accurate,
-                passed=passed, required=total, excluded=excluded)
+                passed=passed, required=total, excluded=excluded, retrospective=retrospective)
 
 
 def _parts(path, sensitive):
@@ -385,7 +396,7 @@ def check(data, project, event, evidence, records=None, route=None, cases=()):
         output = _fields(event, evidence)
     required = key in project.get("enforce", []) or any(r["mode"] == "required" for r in selected)
     output["reasons"] = list(dict.fromkeys(output["reasons"]))
-    code = {"FAIL": 1, "INCOMPLETE": 3}.get(output["result"], 0) if required else 0
+    code = {"FAIL": 1, "INCOMPLETE": 3, "NO_CHECKS": 3}.get(output["result"], 0) if required else 0
     return dict(output, check=key, mode="required" if required else "report", code=code)
 
 

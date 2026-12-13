@@ -125,6 +125,30 @@ def test_interrupted_first_pointer_retries_only_the_original_plan(repo, monkeypa
         store.install(root, one)
 
 
+def test_interrupted_first_pointer_with_existing_subscription(repo, monkeypatch):
+    root, one, two = repo
+    sub = store.path(root, "subscription.toml")
+    sub.parent.mkdir(parents=True, exist_ok=True)
+    sub.write_bytes(CONFIG)
+    write = envsync.write_atomic
+
+    def fail(file, data):
+        if file.name == "active.json":
+            raise OSError()
+        write(file, data)
+
+    preview = store.plan(root, one)
+    with monkeypatch.context() as patch:
+        patch.setattr(envsync, "write_atomic", fail)
+        with pytest.raises(OSError):
+            store.apply(root, one, preview["plan_id"])
+    with pytest.raises(store.StoreError, match="RECOVERY_PENDING"):
+        store.install(root, two)
+    recovered = store.apply(root, one, preview["plan_id"])
+    assert recovered["policy_commit"] == one
+    assert store.active(root)["policy_commit"] == one
+
+
 @pytest.mark.parametrize("interruption", ["active.json", "subscription.toml"])
 def test_enrollment_interruption_keeps_complete_release(repo, monkeypatch, interruption):
     root, one, two = repo

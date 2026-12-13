@@ -127,8 +127,12 @@ def task(root, args, *, active=None, config=None):
         checked = dict(result="ERROR", code=4, reasons=["IO_ERROR"])
 
     verified = checked.get("result") == "PASS"
+    verified_retrospective = verified and checked.get("retrospective", False)
+    if verified_retrospective:
+        checked["reasons"] = list(dict.fromkeys(checked.get("reasons", []) + ["RETROSPECTIVE_EVIDENCE"]))
     record = dict(base, brief_digest=stamp, event=args.event, cases=cases, rule_ids=brief["rule_ids"],
-                  delivered=delivered, verified=verified, candidate_digest=candidate,
+                  delivered=delivered, verified=verified, verified_retrospective=verified_retrospective,
+                  candidate_digest=candidate,
                   input_digest=input_digest, evidence_digest=evidence_digest,
                   reasons=checked.get("reasons", []), code=checked.get("code", 0))
     history = _history(root)
@@ -185,13 +189,14 @@ def status(root, commit):
     for path in sorted(inventory):
         rows.append(dict(path=path, state="UNENROLLED" if store.present(root, path) else "MISSING"))
         reasons.add(rows[-1]["state"])
-    counts = dict(targets=0, installed=0, delivered=0, verified=0)
+    counts = dict(targets=0, installed=0, delivered=0, verified=0, verified_retrospective=0)
     for project in projects:
         if project.get("exclude_reason"):
             excluded.append(dict(project=project["id"], reason=project["exclude_reason"]))
             continue
         exists = store.present(root, project["path"])
         verified = []
+        retrospective = []
         for route in project["routes"]:
             target = dict(project=project["id"], **route)
             row = dict(target=target, state="MISSING" if not exists else "NOT_INSTALLED")
@@ -223,17 +228,23 @@ def status(root, commit):
             failure |= record["code"] == 1
             counts["delivered"] += record["delivered"]
             row["state"] = "DELIVERED" if record["delivered"] else "NOT_DELIVERED"
-            if record["verified"] and record["delivered"]:
+            if record.get("verified_retrospective") and record["delivered"]:
+                retrospective.append((row, record["candidate_digest"]))
+            elif record["verified"] and record["delivered"]:
                 verified.append((row, record["candidate_digest"]))
             else:
                 reasons.add("UNVERIFIED")
-        if len({candidate for _, candidate in verified}) > 1:
+        if len({candidate for _, candidate in verified + retrospective}) > 1:
             failure = True
             reasons.add("CANDIDATE_MISMATCH")
         else:
             for row, _ in verified:
                 row["state"] = "VERIFIED"
                 counts["verified"] += 1
+            for row, _ in retrospective:
+                row["state"] = "VERIFIED_RETROSPECTIVE"
+                row["reasons"] = sorted(set(row.get("reasons", [])) | {"RETROSPECTIVE_EVIDENCE"})
+                counts["verified_retrospective"] += 1
     if not counts["targets"]:
         reasons.add("NO_TARGETS")
     complete = not inventory and counts["targets"] > 0 and counts["targets"] == counts["verified"]

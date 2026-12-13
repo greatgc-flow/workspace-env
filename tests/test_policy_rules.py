@@ -50,6 +50,22 @@ def test_t21_accuracy_is_separate_from_completion(data):
     assert finish(data, record=good, project=dict(PROJECT, review_required=True))["result"] == "INCOMPLETE"
 
 
+def test_enforced_no_checks_is_incomplete(data):
+    project = dict(PROJECT, required_checks=[], enforce=["status-evidence"])
+    evidence = dict(contract=dict(candidate="v2", required=[]), report=dict(claim="NO_CHECKS", checks=[]))
+    result = rules.check(data, project, "finish", evidence)
+    assert result["result"] == "NO_CHECKS" and result["code"] == 3
+
+
+def test_superseded_rule_is_not_selected(data):
+    old = next(r for r in data["rules"] if r["id"] == "single-writer")
+    replacement = dict(old, id="replacement", supersedes=[old["id"]])
+    data["rules"].append(replacement)
+    selected = rules.brief(data, PROJECT, ROUTE, event="assign")
+    assert "single-writer" not in selected["rule_ids"]
+    assert "replacement" in selected["rule_ids"]
+
+
 def test_contract_cannot_shrink_or_repeat(data):
     row = dict(id="unit", candidate="v2", status="PASS", evidence="x")
     evidence = dict(contract=dict(candidate="v2", required=[]), report=dict(claim="PASS", checks=[row, row]))

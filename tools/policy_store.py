@@ -236,13 +236,12 @@ def _current(root, *, resume_first=False):
             entries = [item for item in history.iterdir() if item.suffix in (".json", ".done")]
         except FileNotFoundError:
             return {}
-        # Only a single prepared first enrollment with no completion marker or
-        # subscription can be resumed. Never present this as an active release.
+        # Only a single prepared first enrollment with no completion marker and
+        # matching subscription digest can be resumed. Never present this as an active release.
         if len(entries) == 1 and entries[0].suffix == ".json" and resume_first:
             first = _record(root, entries[0].stem)
             if (first.get("initial_plan_id") and first["previous"] is None
-                    and first["subscription_before"] is None
-                    and es.read_bytes(path(root, "subscription.toml")) is None):
+                    and first["subscription_before"] == es.sha(es.read_bytes(path(root, "subscription.toml")))):
                 return {"prepared": first}
         _require(not entries, "MISSING_POINTER", 4)
         return {}
@@ -368,8 +367,9 @@ def _activate(root, result, raw, proposed):
     record.update(previous=result["activation_id"], activated_at=es.utc_stamp())
     if proposed != raw:
         record.update(subscription_before=es.sha(raw), subscription_after=es.sha(proposed))
-    if raw is None and record["previous"] is None:
+    if record["previous"] is None:
         record["initial_plan_id"] = result["plan_id"]
+        record.setdefault("subscription_before", es.sha(raw))
     config = path(root, "subscription.toml")
     current = _current(root, resume_first=True)
     _require(es.read_bytes(config) == raw and current.get("activation_id") == record["previous"],
