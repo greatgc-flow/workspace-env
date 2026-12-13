@@ -76,6 +76,7 @@ change a release.
 | Try a task | One `brief --source --case common --text` from the clone. No enrollment or receipt. |
 | First persistent use | One `install` command with project and cases, then one `brief` per distinct task input. No package install beyond Git and Python 3.11+, project edits, service or per-project copy. |
 | More projects | One command per set of identical defaults, repeating `--project`. Each clone keeps its own subscription. |
+| Change a project | `install --project` refuses a different setting with `PROJECT_ALREADY_CONFIGURED`. Edit that entry in the private `.envsync/policy/subscription.toml`, run `install`, then regenerate briefs; older final inputs report `MIXED_VERSION`. |
 | Refresh | After obtaining a reviewed commit, one `install` per participating clone, zero project edits. Generate fresh briefs for changed inputs. |
 | Record coverage | One `observe` per route with the final input and optional evidence, then one `status` for the clone. |
 
