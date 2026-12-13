@@ -2,6 +2,8 @@
 
 Clone repos under this workspace and read them locally. Start with repo `NOW.md` and the top of `CHANGELOG.md` when present. Use repo README/docs and lane rules. Do other projects in their own workspaces.
 
+Lead and every peer follow the [outcome-driven working instructions](workspace-env/docs/working-instructions.md): COMMON always, CASE A/B/C when relevant. Pass them on in lane briefs and review prompts.
+
 - Use English in repo text, issues, prompts and peer reports; the lead replies to the owner in the language its rules name.
 - Keep secrets, email addresses, personal data and other projects' names out of public material. Use neutral names for shared-store streams.
 - Work inside the assigned workspace. Only the lead makes Git writes.
