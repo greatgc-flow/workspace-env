@@ -11,6 +11,33 @@ The repository is public. Free-prose configuration and private values live in a 
 repository, cloned inside this one and ignored by it; machine paths stay in an untracked `local.toml`. The design and
 its decisions are in `docs/design.md`. Standard library only, Python 3.11 or newer, Windows and Linux.
 
+## Use shared instructions
+
+From a trusted clone with the policy files committed, try one task without installing anything.
+
+```text
+python tools/policy.py brief --source --case A --text
+```
+
+Paste the output once into the final task input. Choose `A` for software, `B` for source-based documents,
+`C` for data or external operations, or `common` for general work. Repeat `--case` for mixed tasks.
+
+To use a pinned version for an existing sibling project, replace `alpha` with its folder name.
+
+```text
+python tools/policy.py install --project alpha --case A --require unit
+python tools/policy.py brief --project alpha --text
+```
+
+Replace `unit` with the project's required check ID. Repeat `--require` for more checks, or omit it for
+delivery alone. For verification, record the JSON brief's `brief_digest` and the SHA-256 of the exact
+final input bytes in both the report contract and the independent run records.
+
+After a reviewed Git update, run `python tools/policy.py install` once per clone to refresh all enrolled projects.
+No bootstrap, project edits or automatic prompt injection are involved. `python tools/policy.py status` reports
+coverage. Expect exit 3 until delivery and verification are recorded and the inventory is accounted for.
+See the [shared policy guide](docs/design/shared-policy.md) for routes, evidence, recovery and rollout.
+
 ## Bootstrap
 
 ```text

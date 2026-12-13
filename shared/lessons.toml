@@ -1,0 +1,15 @@
+schema = 1
+runner_api = 1
+
+[[lesson]]
+id = "runtime-drift"
+revision = 1
+rule_id = "runtime"
+trigger = "version-mismatch"
+symptom = "Installed behavior differs from the reviewed source."
+cause = "The active executable may come from a different release."
+correction = "Compare the actual launch path and installed version with the reviewed build before retrying."
+counterexample = "When the versions match, investigate settings and inputs."
+check_ref = "case-a"
+review_when = "The launcher or packaging changes."
+state = "active"

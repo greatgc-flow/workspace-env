@@ -1,0 +1,173 @@
+schema = 1
+runner_api = 1
+
+[[rule]]
+id = "evidence-status"
+revision = 1
+state = "active"
+source = "owner:146"
+document = "docs/working-instructions.md"
+section = "COMMON"
+roles = ["lead", "implementer", "reviewer", "ci"]
+cases = ["common"]
+event = "finish"
+check = "status-evidence"
+mode = "report"
+supersedes = []
+covers = ["C05", "C15"]
+
+[[rule]]
+id = "single-writer"
+revision = 1
+state = "active"
+source = "owner:100"
+document = "docs/working-instructions.md"
+section = "COMMON"
+roles = ["lead"]
+cases = ["common"]
+event = "assign"
+check = "write-overlap"
+mode = "report"
+supersedes = []
+covers = ["C06", "C07"]
+hint = "Confirm delegation rights, scope, evidence and integration owner."
+
+[[rule]]
+id = "phase-boundary"
+revision = 1
+state = "active"
+source = "owner:146"
+document = "docs/working-instructions.md"
+section = "COMMON"
+roles = ["lead", "implementer", "reviewer", "ci"]
+cases = ["common"]
+event = "plan"
+check = "phase"
+mode = "report"
+supersedes = []
+covers = ["C01", "C03", "C18"]
+hint = "Respect the requested phase. Reuse approval only within its target, action, conditions and term."
+
+[[rule]]
+id = "owner-reply"
+revision = 1
+state = "active"
+source = "owner:53"
+document = "docs/working-instructions.md"
+section = "COMMON"
+roles = ["lead"]
+cases = ["common"]
+event = "reply"
+check = "none"
+mode = "report"
+supersedes = []
+covers = ["C02", "C04"]
+hint = "Keep owner updates brief. Lead with the decision and impact. For estimates include dependencies, assumptions and next checkpoint."
+
+[[rule]]
+id = "runtime"
+revision = 1
+state = "active"
+source = "owner:134"
+document = "docs/working-instructions.md"
+section = "COMMON"
+roles = ["lead"]
+cases = ["common"]
+event = "start"
+check = "none"
+mode = "report"
+supersedes = []
+covers = ["C08", "C09"]
+hint = "Check actual tools, capacity and cost before allocating work."
+
+[[rule]]
+id = "canonical-record"
+revision = 1
+state = "active"
+source = "owner:146"
+document = "docs/working-instructions.md"
+section = "COMMON"
+roles = ["lead", "implementer", "reviewer", "ci"]
+cases = ["common"]
+event = "handoff"
+check = "handoff"
+mode = "report"
+supersedes = []
+covers = ["C10", "C11", "C16"]
+hint = "Link changes to the existing decision record. Include unsaved work and constraints in the resume prompt."
+
+[[rule]]
+id = "preservation"
+revision = 1
+state = "active"
+source = "owner:100"
+document = "docs/working-instructions.md"
+section = "COMMON"
+roles = ["lead", "implementer", "reviewer", "ci"]
+cases = ["common"]
+event = "cleanup"
+check = "cleanup"
+mode = "report"
+supersedes = []
+covers = ["C12", "C17"]
+hint = "Check unsaved, unapplied, unsynced, untracked and ignored work, dependencies, active tasks and retention before cleanup."
+
+[[rule]]
+id = "regression-control"
+revision = 1
+state = "active"
+source = "owner:146"
+document = "docs/working-instructions.md"
+section = "COMMON"
+roles = ["lead", "implementer", "reviewer", "ci"]
+cases = ["common"]
+event = "regression"
+check = "regression"
+mode = "report"
+supersedes = []
+covers = ["C13", "C14"]
+
+[[rule]]
+id = "case-a"
+revision = 1
+state = "active"
+source = "owner:146"
+document = "docs/working-instructions.md"
+section = "CASE A"
+roles = ["lead", "implementer", "reviewer", "ci"]
+cases = ["A"]
+event = "start"
+check = "none"
+mode = "report"
+supersedes = []
+covers = []
+
+[[rule]]
+id = "case-b"
+revision = 1
+state = "active"
+source = "owner:146"
+document = "docs/working-instructions.md"
+section = "CASE B"
+roles = ["lead", "implementer", "reviewer", "ci"]
+cases = ["B"]
+event = "start"
+check = "none"
+mode = "report"
+supersedes = []
+covers = []
+
+[[rule]]
+id = "case-c"
+revision = 1
+state = "active"
+source = "owner:146"
+document = "docs/working-instructions.md"
+section = "CASE C"
+roles = ["lead", "implementer", "reviewer", "ci"]
+cases = ["C"]
+event = "start"
+check = "none"
+mode = "report"
+supersedes = []
+covers = []
