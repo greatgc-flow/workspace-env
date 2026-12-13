@@ -17,6 +17,7 @@ From a trusted clone with the policy files committed, try one task without insta
 
 ```text
 python tools/policy.py brief --source --case A --text
+python tools/policy.py rehearse                 # deterministic synthetic T32 input for CI
 ```
 
 Paste the output once into the final task input. Choose `A` for software, `B` for source-based documents,
