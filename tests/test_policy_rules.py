@@ -87,10 +87,11 @@ def test_t21_accuracy_is_separate_from_completion(data):
     assert finish(data, record=good, project=dict(PROJECT, review_required=True))["result"] == "INCOMPLETE"
 
 
+@pytest.mark.parametrize("reported", ["NOT_RUN", "PENDING", "MISSING_INPUT"])
 @pytest.mark.parametrize("status", ["PASS", "FAIL"])
-def test_not_run_cannot_contradict_trusted_result(data, status):
+def test_incomplete_status_cannot_contradict_trusted_result(data, reported, status):
     record = dict(id="unit", candidate="v2", status=status)
-    result = finish(data, "NOT_RUN", record=record)
+    result = finish(data, reported, record=record)
     assert result["accurate"] is False
     assert "RESULT_MISMATCH" in result["reasons"]
 
@@ -316,3 +317,16 @@ def test_both_trusted_records_must_match_contract(data, name, reason, source):
         records[source][name] = "old"
     result = rules.check(data, project, "finish", evidence, records)
     assert result["result"] == "FAIL" and reason in result["reasons"]
+
+
+def test_finish_exception_conflict_refuses_verification(data):
+    """The finish brief and finish evidence apply the same exceptions; a conflict is never verified."""
+    project = dict(PROJECT, exceptions=[
+        dict(rule_id="evidence-status", target="alpha", key="language", value=value, reason=value,
+             ref=value, expires="2999-01-01") for value in ("ko", "en")])
+    assert "EXCEPTION_CONFLICT" in rules.brief(data, project, ROUTE, ["A"], "finish")["reasons"]
+    record = dict(id="unit", candidate="v2", status="PASS")
+    assert finish(data, record=record)["result"] == "PASS"
+    checked = finish(data, record=record, project=project)
+    assert checked["result"] == "FAIL" and checked["code"] == 1
+    assert "EXCEPTION_CONFLICT" in checked["reasons"]

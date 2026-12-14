@@ -280,7 +280,7 @@ def _finish(project, evidence, records):
                 reason = "RESULT_MISMATCH"
         elif status in ("PASS", "FAIL"):
             reason = _record_reason(records, row.get("evidence"), key, contract, status)
-        elif status == "NOT_RUN" and isinstance(row.get("evidence"), str):
+        elif status in ("NOT_RUN", "PENDING", "MISSING_INPUT") and isinstance(row.get("evidence"), str):
             record = records.get(row["evidence"])
             reason = ("RESULT_MISMATCH" if isinstance(record, dict) and record.get("id") == key
                       and record.get("candidate") == contract["candidate"]
@@ -413,13 +413,21 @@ def check(data, project, event, evidence, records=None, route=None, cases=()):
         output = _assign(project, evidence)
     else:
         output = _fields(event, evidence)
+    if event == "finish":
+        finish_brief = brief(data, project, route if route is not None else {"role": "lead"}, cases, "finish")
+        if "EXCEPTION_CONFLICT" in finish_brief["reasons"]:
+            output["result"] = "FAIL"
+            output["reasons"].append("EXCEPTION_CONFLICT")
     required = key in project.get("enforce", []) or any(r["mode"] == "required" for r in selected)
     if key in project.get("enforce", []) and not (set(project.get("cases", ())) | set(cases)):
         if output["result"] != "FAIL":
             output["result"] = "INCOMPLETE"
         output["reasons"].append("CLASSIFICATION_PENDING")
+    if "EXCEPTION_CONFLICT" in output["reasons"]:
+        output["code"] = 1
     output["reasons"] = list(dict.fromkeys(output["reasons"]))
-    code = {"FAIL": 1, "INCOMPLETE": 3, "NO_CHECKS": 3}.get(output["result"], 0) if required else 0
+    code = 1 if "EXCEPTION_CONFLICT" in output["reasons"] else (
+        {"FAIL": 1, "INCOMPLETE": 3, "NO_CHECKS": 3}.get(output["result"], 0) if required else 0)
     return dict(output, check=key, mode="required" if required else "report", code=code)
 
 

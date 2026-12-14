@@ -341,6 +341,8 @@ def _plan_details(source_catalog, source_cfg):
             brief = rules.brief(source_catalog, project, route)
             selected_ids = set(brief.get("rule_ids", []))
             details[project["id"]].append(dict(
+                path=project["path"],
+                case_sensitive=project.get("case_sensitive", os.name != "nt"),
                 route=route,
                 delivery_route=dict(project=project["id"], **route),
                 verification=dict(review_required=project.get("review_required", False),

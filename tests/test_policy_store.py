@@ -140,6 +140,23 @@ def test_plan_selection_diff_includes_delivery_settings(repo, monkeypatch, old, 
     assert "unit" in preview["affected_checks"]
 
 
+@pytest.mark.parametrize(("old", "new"), [(b'path="sample"', b'path="sample-moved"'),
+                                           (b'case_sensitive=false', b'case_sensitive=true')])
+def test_plan_selection_diff_includes_project_scope_settings(repo, monkeypatch, old, new):
+    root, one, two = repo
+    config = (CONFIG + b'\n[[project]]\nid="sample"\npath="sample"\n'
+              b'case_sensitive=false\nrequired_checks=["unit"]\n'
+              b'[[project.routes]]\nentry="direct"\nclient="cli"\nrole="implementer"\n')
+    sub = store.path(root, "subscription.toml")
+    sub.parent.mkdir(parents=True, exist_ok=True)
+    sub.write_bytes(config)
+    monkeypatch.setattr(store.rules, "brief", lambda catalog, project, route:
+                        {"code": 0, "rule_ids": ["unit"], "reasons": [], "settings": {}})
+    store.install(root, one)
+    preview = store.plan(root, two, transform=lambda _: config.replace(old, new))
+    assert preview["previous_selections"]["sample"] != preview["proposed_selections"]["sample"]
+
+
 def test_rollback_persists_selection_metadata(repo):
     root, one, two = repo
     store.install(root, one)
