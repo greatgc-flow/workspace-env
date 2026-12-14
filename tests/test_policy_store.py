@@ -84,6 +84,53 @@ def test_plan_compares_edited_subscription_with_activation_selections(repo, monk
     assert preview["proposed_selections"]["sample"][0]["checks"] == ["unit"]
 
 
+def test_stale_apply_does_not_finish_interrupted_rollback(repo, monkeypatch):
+    root, one, _ = repo
+    saved = store.plan(root, one)
+    store.install(root, one)
+    current = store.active(root)
+    write = envsync.write_atomic
+
+    def fail(file, data):
+        if file.name.endswith(".done"):
+            raise OSError()
+        write(file, data)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(envsync, "write_atomic", fail)
+        with pytest.raises(OSError):
+            store.rollback(root, current["activation_id"], current["policy_digest"])
+    before = state(root)
+    with pytest.raises(store.StoreError, match="STALE_PLAN"):
+        store.apply(root, one, saved["plan_id"])
+    assert state(root) == before
+
+
+def test_plan_selection_diff_includes_verification_and_removed_checks(repo):
+    root, one, two = repo
+    config = (CONFIG + b'\n[[project]]\nid="sample"\npath="sample"\n'
+              b'review_required=false\nrequired_checks=["unit"]\n'
+              b'[[project.routes]]\nentry="direct"\nclient="cli"\nrole="implementer"\n')
+    sub = store.path(root, "subscription.toml")
+    sub.parent.mkdir(parents=True, exist_ok=True)
+    sub.write_bytes(config)
+    store.install(root, one)
+    changed = config.replace(b'review_required=false', b'review_required=true').replace(
+        b'required_checks=["unit"]', b'required_checks=[]')
+    preview = store.plan(root, two, transform=lambda _: changed)
+    assert preview["previous_selections"]["sample"] != preview["proposed_selections"]["sample"]
+    assert "unit" in preview["affected_checks"] and "none" not in preview["affected_checks"]
+
+
+def test_rollback_persists_selection_metadata(repo):
+    root, one, two = repo
+    store.install(root, one)
+    current = store.install(root, two)
+    store.rollback(root, current["activation_id"], current["policy_digest"])
+    preview = store.plan(root, one)
+    assert preview["previous_selections"] == preview["proposed_selections"] == {}
+
+
 def test_stale_manifest_and_active(repo):
     root, one, two = repo
     plan = store.plan(root, two)

@@ -114,6 +114,13 @@ def test_enforced_no_checks_is_incomplete(data):
     assert result["result"] == "NO_CHECKS" and result["code"] == 3
 
 
+def test_enforced_fail_keeps_exit_precedence_with_pending_classification(data):
+    project = dict(PROJECT, cases=[], enforce=["phase"])
+    result = rules.check(data, project, "plan", dict(phase="plan", executed=True))
+    assert result["result"] == "FAIL" and result["code"] == 1
+    assert {"MISMATCH_EXECUTED", "CLASSIFICATION_PENDING"} <= set(result["reasons"])
+
+
 def test_superseded_rule_is_not_selected(data):
     old = next(r for r in data["rules"] if r["id"] == "single-writer")
     replacement = dict(old, id="replacement", supersedes=[old["id"]])

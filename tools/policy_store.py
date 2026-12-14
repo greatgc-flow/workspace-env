@@ -329,6 +329,30 @@ def _selections(catalog, cfg):
     return selected
 
 
+def _plan_details(source_catalog, source_cfg):
+    details = {}
+    if source_catalog is None:
+        return details
+    for project in source_cfg["project"]:
+        if "exclude_reason" in project:
+            continue
+        details[project["id"]] = []
+        for route in project["routes"]:
+            brief = rules.brief(source_catalog, project, route)
+            selected_ids = set(brief.get("rule_ids", []))
+            details[project["id"]].append(dict(
+                route=route,
+                delivery_route=dict(project=project["id"], **route),
+                verification=dict(review_required=project.get("review_required", False),
+                                  required_checks=sorted(project.get("required_checks", []))),
+                brief_digest=digest(brief),
+                checks=sorted(({row.get("check") for row in source_catalog.get("rules", [])
+                                if row.get("id") in selected_ids and row.get("check")}
+                              | set(project.get("required_checks", [])))),
+                conflicts=brief.get("reasons", [])))
+    return details
+
+
 def _prepare(root, commit, transform):
     previous = _current(root, resume_first=True)
     prepared = previous.pop("prepared", None)
@@ -356,29 +380,12 @@ def _prepare(root, commit, transform):
         _require(not any(previous[k] != v for k, v in candidate.items()), "RECOVERY_PENDING", 4)
         changed.append("recovery")
     selection = _selections(catalog, cfg)
-    def plan_details(source_catalog, source_cfg):
-        details = {}
-        if source_catalog is None:
-            return details
-        for project in source_cfg["project"]:
-            if "exclude_reason" in project:
-                continue
-            details[project["id"]] = []
-            for route in project["routes"]:
-                brief = rules.brief(source_catalog, project, route)
-                selected_ids = set(brief.get("rule_ids", []))
-                details[project["id"]].append(dict(route=route, brief_digest=digest(brief),
-                                                   checks=sorted(({row.get("check") for row in source_catalog.get("rules", [])
-                                                                   if row.get("id") in selected_ids and row.get("check")}
-                                                                  | set(project.get("required_checks", [])))),
-                                                   conflicts=brief.get("reasons", [])))
-        return details
     previous_catalog = (_snapshot(root, previous["policy_digest"])
                         if previous.get("policy_digest") else None)
     previous_details = previous.get("selections")
     if previous_details is None:
-        previous_details = plan_details(previous_catalog, subscription(root, raw)) if previous_catalog else {}
-    all_proposed_details = plan_details(catalog, cfg)
+        previous_details = _plan_details(previous_catalog, subscription(root, raw)) if previous_catalog else {}
+    all_proposed_details = _plan_details(catalog, cfg)
     proposed_details = all_proposed_details
     changed_projects = {key for key in set(selection) | set(previous_details)
                         if previous_details.get(key) != proposed_details.get(key)}
@@ -391,8 +398,9 @@ def _prepare(root, commit, transform):
                    previous_commit=previous.get("policy_commit"), projects=list(selection),
                    previous_selections=previous_details, proposed_selections=proposed_details,
                    _activation_selections=all_proposed_details,
-                   affected_checks=sorted({check for rows in proposed_details.values() for row in rows
-                                           for check in row["checks"]}),
+                    affected_checks=sorted({check for details in (previous_details, proposed_details)
+                                           for rows in details.values() for row in rows
+                                           for check in row["checks"] if check != "none"}),
                    conflict_reasons=sorted({reason for rows in proposed_details.values() for row in rows
                                             for reason in row["conflicts"]}))
     if prepared:
@@ -450,10 +458,10 @@ def _activate(root, result, raw, proposed):
 def apply(root, commit, plan_id, transform=None):
     with lock(root):
         current = _current(root, resume_first=True)
-        if "prepared" not in current:
-            _finish_pending_deactivation(root, current)
         result, files, raw, proposed = _prepare(root, commit, transform)
         _require(plan_id == result["plan_id"], "STALE_PLAN", 1)
+        if "prepared" not in current:
+            _finish_pending_deactivation(root, current)
         if not result["changed"]:
             return {key: value for key, value in result.items() if not key.startswith("_")}
         if "recovery" in result["changed"]:
@@ -489,7 +497,10 @@ def rollback(root, activation_id, expected_digest):
         if commit:
             _require(commit not in cfg.get("withdrawn", []), "WITHDRAWN", 1)
             _selections(_snapshot(root, previous["policy_digest"]), cfg)
+            selections = _plan_details(_snapshot(root, previous["policy_digest"]), cfg)
+        else:
+            selections = {}
         result = dict(policy_commit=commit, policy_digest=previous.get("policy_digest"),
                       subscription_digest=digest(cfg), changed=["active"], activation_id=activation_id,
-                      previous_activation_id=previous.get("previous"))
+                      previous_activation_id=previous.get("previous"), _activation_selections=selections)
         return _activate(root, result, raw, raw)

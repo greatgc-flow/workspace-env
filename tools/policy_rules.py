@@ -410,7 +410,8 @@ def check(data, project, event, evidence, records=None, route=None, cases=()):
         output = _fields(event, evidence)
     required = key in project.get("enforce", []) or any(r["mode"] == "required" for r in selected)
     if key in project.get("enforce", []) and not (set(project.get("cases", ())) | set(cases)):
-        output["result"] = "INCOMPLETE"
+        if output["result"] != "FAIL":
+            output["result"] = "INCOMPLETE"
         output["reasons"].append("CLASSIFICATION_PENDING")
     output["reasons"] = list(dict.fromkeys(output["reasons"]))
     code = {"FAIL": 1, "INCOMPLETE": 3, "NO_CHECKS": 3}.get(output["result"], 0) if required else 0
