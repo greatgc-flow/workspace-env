@@ -198,6 +198,9 @@ An unaccounted manifest path makes the total unknown. Zero targets cannot pass. 
 
 ## Activation and recovery
 
+- `python tools/policy.py uninstall [--apply]` removes only this clone's `.envsync/policy/` store under its lock. It
+  removes `.envsync/lock` and `.envsync/` when no sync state remains; otherwise it preserves them.
+
 1. Obtain and review the candidate through the permitted Git process. For independent forks retain
    the upstream and local commit references in the existing decision record. Only local source
    objects are supported. `lint --commit <full-id>` validates the bundle with the installed runner.
