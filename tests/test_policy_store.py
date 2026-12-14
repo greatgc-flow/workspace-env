@@ -122,6 +122,24 @@ def test_plan_selection_diff_includes_verification_and_removed_checks(repo):
     assert "unit" in preview["affected_checks"] and "none" not in preview["affected_checks"]
 
 
+@pytest.mark.parametrize(("old", "new"), [(b'allow_na=[]', b'allow_na=["unit"]'),
+                                           (b'enforce=[]', b'enforce=["status-evidence"]')])
+def test_plan_selection_diff_includes_delivery_settings(repo, monkeypatch, old, new):
+    root, one, two = repo
+    config = (CONFIG + b'\n[[project]]\nid="sample"\npath="sample"\n'
+              b'cases=["A"]\nrequired_checks=["unit"]\nallow_na=[]\nenforce=[]\n'
+              b'[[project.routes]]\nentry="direct"\nclient="cli"\nrole="implementer"\n')
+    sub = store.path(root, "subscription.toml")
+    sub.parent.mkdir(parents=True, exist_ok=True)
+    sub.write_bytes(config)
+    monkeypatch.setattr(store.rules, "brief", lambda catalog, project, route:
+                        {"code": 0, "rule_ids": ["unit"]})
+    store.install(root, one)
+    preview = store.plan(root, two, transform=lambda _: config.replace(old, new))
+    assert preview["previous_selections"]["sample"] != preview["proposed_selections"]["sample"]
+    assert "unit" in preview["affected_checks"]
+
+
 def test_rollback_persists_selection_metadata(repo):
     root, one, two = repo
     store.install(root, one)

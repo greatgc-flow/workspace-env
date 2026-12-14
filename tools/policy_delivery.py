@@ -52,7 +52,8 @@ def _render(active, project, route, cases, event, budget=None, known=None):
     text = header + "\n" + brief["text"]
     size = len(text.encode())
     if budget is not None and size > budget:
-        brief = dict(brief, result="INCOMPLETE", code=3, reasons=brief["reasons"] + ["OVER_BUDGET"])
+        brief = dict(brief, result="INCOMPLETE", code=1 if brief["code"] == 1 else 3,
+                     reasons=brief["reasons"] + ["OVER_BUDGET"])
     return dict(brief, text=text, byte_count=size, brief_digest=stamp)
 
 

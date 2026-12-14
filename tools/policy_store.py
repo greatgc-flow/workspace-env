@@ -344,7 +344,14 @@ def _plan_details(source_catalog, source_cfg):
                 route=route,
                 delivery_route=dict(project=project["id"], **route),
                 verification=dict(review_required=project.get("review_required", False),
-                                  required_checks=sorted(project.get("required_checks", []))),
+                                  required_checks=sorted(project.get("required_checks", [])),
+                                  allow_na=sorted(project.get("allow_na", [])),
+                                  enforce=sorted(project.get("enforce", []))),
+                check_settings={check: sorted({row["mode"] for row in source_catalog.get("rules", [])
+                                               if row.get("id") in selected_ids and row.get("check") == check})
+                                for check in sorted({row.get("check") for row in source_catalog.get("rules", [])
+                                                     if row.get("id") in selected_ids and row.get("check")})},
+                settings=brief.get("settings", {}),
                 brief_digest=digest(brief),
                 checks=sorted(({row.get("check") for row in source_catalog.get("rules", [])
                                 if row.get("id") in selected_ids and row.get("check")}

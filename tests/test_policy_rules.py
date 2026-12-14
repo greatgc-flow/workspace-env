@@ -87,6 +87,20 @@ def test_t21_accuracy_is_separate_from_completion(data):
     assert finish(data, record=good, project=dict(PROJECT, review_required=True))["result"] == "INCOMPLETE"
 
 
+@pytest.mark.parametrize("status", ["PASS", "FAIL"])
+def test_not_run_cannot_contradict_trusted_result(data, status):
+    record = dict(id="unit", candidate="v2", status=status)
+    result = finish(data, "NOT_RUN", record=record)
+    assert result["accurate"] is False
+    assert "RESULT_MISMATCH" in result["reasons"]
+
+
+def test_not_run_reference_to_not_run_record_is_accurate(data):
+    record = dict(id="unit", candidate="v2", status="NOT_RUN")
+    assert finish(data, "NOT_RUN", record=record)["accurate"] is True
+    assert finish(data, "NOT_RUN")["accurate"] is True
+
+
 def test_allowed_na_rejects_a_referenced_failed_run(data):
     project = dict(PROJECT, allow_na=["unit"])
     result = rules.check(data, project, "finish", dict(contract=dict(candidate="v2"), report=dict(

@@ -280,6 +280,11 @@ def _finish(project, evidence, records):
                 reason = "RESULT_MISMATCH"
         elif status in ("PASS", "FAIL"):
             reason = _record_reason(records, row.get("evidence"), key, contract, status)
+        elif status == "NOT_RUN" and isinstance(row.get("evidence"), str):
+            record = records.get(row["evidence"])
+            reason = ("RESULT_MISMATCH" if isinstance(record, dict) and record.get("id") == key
+                      and record.get("candidate") == contract["candidate"]
+                      and record.get("status") in ("PASS", "FAIL") else status)
         else:
             reason = status
         if reason:

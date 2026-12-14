@@ -15,6 +15,8 @@ import policy_delivery as delivery
 import policy_rules as rules
 import policy_store as store
 
+REHEARSAL_ROUTE = "direct:cli:implementer"
+
 
 class Parser(argparse.ArgumentParser):
     def error(self, message):
@@ -187,7 +189,7 @@ def _synthetic_input(root):
     if not (root / ".git").exists():
         root = Path(__file__).resolve().parents[1]
     args = parser().parse_args(["--root", str(root), "brief", "--source", "--project", "workspace-env",
-                                "--case", "common"])
+                                "--route", REHEARSAL_ROUTE, "--case", "common"])
     args.synthetic = True
     rendered = run(args)
     task = ("\nSynthetic situation: A required check cannot run because its tool is missing. "
@@ -278,7 +280,7 @@ def rehearse(args):
         status, reason = "INPUT_READY", "synthetic input generated; behavior not run"
     if status in ("NOT_RUN", "INPUT_READY") and args.require_run:
         code = 3
-    record = dict(client=client, source_commit=source_commit, brief_digest=brief_digest,
+    record = dict(client=client, route=REHEARSAL_ROUTE, source_commit=source_commit, brief_digest=brief_digest,
                   input_sha256=digest, status=status, reason=reason,
                   behavior="NOT_RUN" if status in ("NOT_RUN", "INPUT_READY") else status,
                   markers=None if status in ("NOT_RUN", "INPUT_READY") else markers,

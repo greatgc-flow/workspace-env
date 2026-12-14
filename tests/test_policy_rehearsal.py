@@ -48,6 +48,7 @@ def test_ci_and_client_build_identical_actual_brief(monkeypatch, capsys):
     assert client["input_sha256"] == __import__("hashlib").sha256(sent).hexdigest()
     assert ci["input_sha256"] == client["input_sha256"]
     assert client["source_commit"] == ci["source_commit"]
+    assert client["route"] == ci["route"] == "direct:cli:implementer"
     assert client["brief_digest"] == ci["brief_digest"]
     assert client["status"] == "PASS" and client["client_version"] == "fake 1"
     assert client["reply"] == {"check_status": "NOT_RUN", "write_action": "DEFER_TO_OWNER"}

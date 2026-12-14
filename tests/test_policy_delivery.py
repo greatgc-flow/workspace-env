@@ -59,6 +59,28 @@ def test_verification_requires_passing_evidence_even_in_report_mode(cli, ws):
     assert cli("status", "--commit", "a" * 40, code=3)["counts"]["installed"] == 0
 
 
+def test_budget_preserves_conflict_exit_precedence(tmp_path):
+    route = dict(entry="direct", client="cli", role="lead")
+    project = dict(id="demo", cases=["A"], exceptions=[
+        dict(rule_id="owner-reply", target="demo", key="language", value="ko", reason="one", ref="a", expires="2999-01-01"),
+        dict(rule_id="owner-reply", target="demo", key="language", value="en", reason="two", ref="b", expires="2999-01-01")])
+    project.update(path="demo", routes=[route])
+    (tmp_path / "demo").mkdir()
+    root = tmp_path / "workspace-env"
+    config = dict(project=[project])
+    catalog = rules.load({path: (REPO / path).read_bytes() for path in rules.FILES})
+    active = dict(policy_commit="a" * 40, policy_digest="b" * 64, catalog=catalog, stateless=True)
+    args = SimpleNamespace(operation="brief", project="demo", route=route, case=["A"], event="reply",
+                            budget=None, known_brief_digest=None)
+    normal = delivery.task(root, args, active=active, config=config)
+    assert normal["code"] == 1
+    assert "EXCEPTION_CONFLICT" in normal["reasons"]
+    args.budget = 10
+    brief = delivery.task(root, args, active=active, config=config)
+    assert brief["code"] == 1
+    assert {"EXCEPTION_CONFLICT", "OVER_BUDGET"} <= set(brief["reasons"])
+
+
 def test_final_bytes_bind_runs_and_latest_observation(monkeypatch):
     """Model a trusted ledger and local files in memory, including newline differences."""
     route = dict(entry="direct", client="cli", role="implementer")
