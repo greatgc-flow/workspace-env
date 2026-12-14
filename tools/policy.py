@@ -34,6 +34,7 @@ def parser():
         "plan": "preview installation without writing",
         "apply": "apply a matching preview with the same arguments",
         "install": "activate or refresh from the local clone in one step",
+        "uninstall": "remove the shared policy store installed in this clone",
         "rollback": "restore a previous local activation",
         "brief": "render instructions for a route",
         "check": "check structured task evidence offline",
@@ -52,6 +53,8 @@ def parser():
         if name in ("lint", "plan", "apply", "install", "status"):
             cmd.add_argument("--commit", help="full local commit ID (default active)" if name == "status"
                              else "full local commit ID (default local HEAD)")
+        if name == "uninstall":
+            cmd.add_argument("--apply", action="store_true", help="remove the policy store (default: dry run)")
         if name in ("plan", "apply", "install"):
             cmd.add_argument("--project", action="append", help="enroll a workspace-relative path, repeatable")
             cmd.add_argument("--route", action="append", help="entry:client:role, default direct:cli:implementer")
@@ -143,6 +146,8 @@ def run(args):
         return delivery.status(root, args.commit)
     if op == "rollback":
         return store.rollback(root, args.activation_id, args.digest)
+    if op == "uninstall":
+        return store.uninstall(root, args.apply)
     if op in ("lint", "plan", "apply", "install"):
         commit = args.commit if args.commit is not None else store.head(root)
         if op == "lint":

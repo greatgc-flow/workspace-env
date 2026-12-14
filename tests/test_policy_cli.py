@@ -88,8 +88,38 @@ def test_stateless_does_not_claim_install(cli, ws):
     failed = cli("check", "--source", "--event", "finish", "--require", "unit", "--evidence", report)
     assert failed["result"] == "FAIL" and failed["stateless"]
     assert not (ws.root / ".envsync").exists()
+
     cli("install", "--case", "common")
     assert cli("brief")["brief_digest"] != brief["brief_digest"]
+
+
+def test_uninstall_round_trip(cli, ws):
+    empty = cli("uninstall")
+    assert not empty["applied"] and empty["remove"] == [] and empty["kept"] == []
+    assert not (ws.root / ".envsync").exists()
+    cli("install")
+    dry = cli("uninstall")
+    assert not dry["applied"] and ".envsync/policy" in dry["remove"]
+    assert (ws.root / ".envsync/policy/active.json").exists()
+    cli("uninstall", "--apply")
+    assert not (ws.root / ".envsync").exists()
+    cli("install")
+
+
+def test_uninstall_keeps_other_envsync_state(cli, ws):
+    cli("install")
+    (ws.root / ".envsync/state.json").write_text("{}", "utf-8")
+    data = cli("uninstall", "--apply")
+    assert ".envsync" in data["kept"] and ".envsync/lock" in data["kept"]
+    assert (ws.root / ".envsync/state.json").exists() and not (ws.root / ".envsync/policy").exists()
+
+
+def test_uninstall_removes_lock_only_envsync(cli, ws):
+    (ws.root / ".envsync").mkdir()
+    (ws.root / ".envsync/lock").write_bytes(b"")
+    data = cli("uninstall", "--apply")
+    assert ".envsync/lock" in data["remove"] and ".envsync" in data["remove"]
+    assert not (ws.root / ".envsync").exists()
 
 
 def test_default_enrollment_survives_expansion(cli, ws):

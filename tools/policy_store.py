@@ -1,6 +1,7 @@
 """One-way local policy installation. Only the final active pointer is mutable release state."""
 from contextlib import contextmanager
 from datetime import date
+import shutil
 import json
 import os
 from pathlib import PureWindowsPath
@@ -488,6 +489,30 @@ def apply(root, commit, plan_id, transform=None):
 def install(root, commit, transform=None):
     reviewed = plan(root, commit, transform)
     return apply(root, commit, reviewed["plan_id"], transform)
+
+
+def uninstall(root, apply=False):
+    """Remove the policy store; remove .envsync and its lock too when no other envsync state remains."""
+    root = root.absolute()
+    envdir, policy = _safe(root, ".envsync"), _safe(root, ".envsync/policy")
+    result = dict(operation="uninstall", applied=apply, remove=[], kept=[])
+    if not envdir.exists():
+        return result
+    with lock(root):
+        if policy.exists():
+            for item in [policy, *policy.rglob("*")]:     # links and junctions fail closed before any removal
+                _safe(root, item.relative_to(root).as_posix())
+            result["remove"].append(".envsync/policy")
+            if apply:
+                shutil.rmtree(policy)
+    lock_path = _safe(root, ".envsync/lock")
+    shared = [p for p in envdir.iterdir() if p.name not in ("lock", "policy")]
+    leftover = [".envsync/lock"] * lock_path.exists() + [".envsync"]
+    result["kept" if shared else "remove"].extend(leftover)
+    if apply and not shared:
+        lock_path.unlink(missing_ok=True)
+        envdir.rmdir()
+    return result
 
 
 def rollback(root, activation_id, expected_digest):

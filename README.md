@@ -54,6 +54,15 @@ If `local.toml` has undefined variables the run lists them and stops; fill them 
 run it again. Each repository's `user.email` must be a noreply address (`<id>+<name>@users.noreply.github.com`), or the
 guard refuses the hook commits and bootstrap says so. Open the AI CLI in the workspace root, not in `workspace-env/`.
 
+## Uninstall
+
+Both uninstall commands are dry runs unless `--apply` is supplied. Remove the shared policy store from this clone with
+`python tools/policy.py uninstall --apply`; other `.envsync` sync state is preserved. Remove envsync with
+`python tools/bootstrap.py --uninstall --apply`; modified public files, private configuration, the private store clone,
+and (without `--purge`) `local.toml` and backups are kept. Add `--purge` to remove `local.toml` and backups too.
+It refuses while the policy store is installed, sync work is pending or conflicting, or either clone has uncommitted
+or unpushed commits: run the printed command first.
+
 ## Daily use
 
 ```text

@@ -91,6 +91,49 @@ def test_apply_restores_templates_to_live_files(boot, capsys):
     assert "applied claude-settings" in capsys.readouterr().out
 
 
+def test_uninstall_nothing_installed(boot, capsys):
+    assert bootstrap.main(["--root", str(boot.root), "--uninstall"], env=boot.env) == 0
+    assert "nothing installed" in capsys.readouterr().out
+
+
+PUBLIC = "".join(f'\n[[entry]]\nid = "p{i}"\nstore = "public"\nlive = "${{WORKSPACE}}/{f}"\n'
+                 for i, f in enumerate(("CLAUDE.md", ".claude/hooks/h.py")))
+
+
+def test_uninstall_dry_run_apply_and_purge(tmp_path, monkeypatch, capsys):
+    w = make_ws(tmp_path, MANIFEST + PUBLIC)
+    for k, v in w.env.items():
+        monkeypatch.setenv(k, v)
+    for f in ("CLAUDE.md", ".claude/hooks/h.py"):
+        (w.root / "workspace" / f).parent.mkdir(parents=True, exist_ok=True)
+        (w.root / "workspace" / f).write_text("rules\n", "utf-8")
+    g(w.root, "add", "-A")
+    g(w.root, "commit", "-q", "-m", "templates")
+    g(w.root, "push", "-q")
+    assert bootstrap.main(["--root", str(w.root), "--apply"], env=w.env) == 0
+    live, nested, hook = w.workspace / "CLAUDE.md", w.workspace / ".claude/hooks/h.py", w.root / ".git/hooks/pre-commit"
+    assert live.exists() and nested.exists() and hook.exists()
+    (w.root / ".envsync/backups").mkdir(parents=True, exist_ok=True)
+    (w.root / ".envsync/keep.toml").write_text("keep\n", "utf-8")
+    (w.root / ".envsync/pending.json").write_text('{"x": 1}', "utf-8")
+    assert bootstrap.main(["--root", str(w.root), "--uninstall", "--apply"], env=w.env) == 1
+    assert "pending work" in capsys.readouterr().out and hook.exists()
+    (w.root / ".envsync/pending.json").write_text("{}", "utf-8")
+    assert bootstrap.main(["--root", str(w.root), "--uninstall"], env=w.env) == 0
+    assert live.exists() and hook.exists() and "would remove" in capsys.readouterr().out
+    assert bootstrap.main(["--root", str(w.root), "--uninstall", "--apply"], env=w.env) == 0
+    assert not live.exists() and not hook.exists() and not (w.workspace / ".claude").exists()
+    assert (w.root / "local.toml").exists() and (w.root / ".envsync/backups").exists()
+    assert (w.root / ".envsync/keep.toml").exists()
+    assert not (w.root / ".envsync/pending.json").exists() and w.store.exists()
+    monkeypatch.setattr(bootstrap.es, "reconcile_all", lambda *a, **k: (_ for _ in ()).throw(AssertionError("sync check ran")))
+    assert bootstrap.main(["--root", str(w.root), "--uninstall", "--apply", "--purge"], env=w.env) == 0
+    assert not (w.root / "local.toml").exists() and (w.root / ".envsync/keep.toml").exists()
+    shutil.rmtree(w.root / ".envsync")                        # only the unknown file (and lock) remained
+    assert bootstrap.main(["--root", str(w.root), "--uninstall"], env=w.env) == 0
+    assert "nothing installed" in capsys.readouterr().out
+
+
 # --- the installed hooks really guard -----------------------------------------------------------------
 @pytest.fixture
 def hooked(boot):

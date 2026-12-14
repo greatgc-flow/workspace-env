@@ -300,6 +300,10 @@ From nothing: make the workspace folder, `git clone <url> <workspace>/workspace-
 4. `envsync status`, then `envsync apply` only with `--apply` (dry run by default): every entry, so the public ones
    render the root rule files (`CLAUDE.md`, `AGENTS.md`, `.claude/`) into the workspace root.
 
+`python tools/bootstrap.py --uninstall` previews removal; `--apply` removes managed hooks, unchanged public files and
+envsync state while preserving private configuration, modified public files, backups and `local.toml`. Add `--purge`
+to remove backups and `local.toml` too.
+
 ## First adoption in this workspace
 
 Before the first push: scrub tracked text of raw local paths and other projects' names (the rule-file templates under
