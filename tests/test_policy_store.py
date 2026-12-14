@@ -211,6 +211,16 @@ def test_rollback_skips_subscription_only_activation(repo):
     assert rolled["policy_commit"] == one
 
 
+def test_rollback_deactivates_after_same_commit_enrollment(repo):
+    root, one, _ = repo
+    store.install(root, one)
+    current = store.install(root, one, transform=lambda raw: raw + b"\n# enrollment\n")
+    store.rollback(root, current["activation_id"], current["policy_digest"])
+    with pytest.raises(store.StoreError, match="INACTIVE"):
+        store.active(root)
+    assert b"# enrollment" in store.path(root, "subscription.toml").read_bytes()
+
+
 def test_rollback_preserves_distinct_commits_with_identical_digest(repo):
     root, one, _ = repo
     (root / "marker").write_text("two")
@@ -227,6 +237,31 @@ def test_rollback_preserves_distinct_commits_with_identical_digest(repo):
     assert current["policy_digest"] == store.active(root)["policy_digest"]
     rolled = store.rollback(root, current["activation_id"], current["policy_digest"])
     assert rolled["policy_commit"] == two
+
+
+def test_plan_lists_routes_for_identical_bundle_distinct_commit(repo):
+    root, one, _ = repo
+    config = (CONFIG + b'\n[[project]]\nid="sample"\npath="sample"\nrequired_checks=["unit"]\n'
+              b'[[project.routes]]\nentry="direct"\nclient="cli"\nrole="implementer"\n')
+    sub = store.path(root, "subscription.toml")
+    sub.parent.mkdir(parents=True, exist_ok=True)
+    sub.write_bytes(config)
+    store.install(root, one)
+    (root / "marker").write_text("two")
+    g(root, "add", "marker")
+    g(root, "commit", "-qm", "distinct commit two")
+    two = release(root, b"v1\r\n")
+    (root / "marker").write_text("three")
+    g(root, "add", "marker")
+    g(root, "commit", "-qm", "distinct commit three")
+    three = release(root, b"v1\r\n", allow_empty=True)
+
+    preview = store.plan(root, two)
+    assert list(preview["proposed_selections"]) == ["sample"]
+    store.install(root, two)
+    same_commit = store.plan(root, two)
+    assert same_commit["previous_selections"] == {}
+    assert same_commit["proposed_selections"] == {}
 
 
 def test_interrupted_first_pointer_retries_only_the_original_plan(repo, monkeypatch):

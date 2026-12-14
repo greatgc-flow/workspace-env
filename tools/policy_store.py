@@ -398,6 +398,8 @@ def _prepare(root, commit, transform):
     proposed_details = all_proposed_details
     changed_projects = {key for key in set(selection) | set(previous_details)
                         if previous_details.get(key) != proposed_details.get(key)}
+    if previous.get("policy_commit") and previous["policy_commit"] != commit:
+        changed_projects = set(selection) | set(previous_details)
     previous_details = {key: value for key, value in previous_details.items() if key in changed_projects}
     proposed_details = {key: value for key, value in proposed_details.items() if key in changed_projects}
     identity = dict(candidate, api=rules.API, previous=previous.get("activation_id"), selected=selection,
@@ -500,6 +502,9 @@ def rollback(root, activation_id, expected_digest):
         while (previous.get("policy_commit") == current.get("policy_commit")
                and previous.get("policy_digest") == current.get("policy_digest") and previous.get("previous")):
             previous = _record(root, previous["previous"])
+        if (previous.get("policy_commit") == current.get("policy_commit")
+                and previous.get("policy_digest") == current.get("policy_digest")):
+            previous = {}
         raw = _subscription_bytes(root, current)
         cfg = subscription(root, raw)
         commit = previous.get("policy_commit")
