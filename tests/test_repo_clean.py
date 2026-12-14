@@ -4,7 +4,7 @@ from pathlib import Path
 from conftest import es
 
 REPO = Path(__file__).resolve().parents[1]
-ROOTS = ["README.md", "docs", "env", "tools", "tests", "workspace", ".github", ".gitattributes", ".gitignore"]
+ROOTS = ["README.md", "docs", "env", "shared", "tools", "tests", "workspace", ".github", ".gitattributes", ".gitignore"]
 
 
 def deliverable_files():
